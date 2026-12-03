@@ -63,9 +63,16 @@ The core logic lives in `Slate/Core/` and is covered by the tests in `SlateTests
 
 ## Releasing
 
-Push a tag such as `v1.0.0`. The [release workflow](.github/workflows/release.yml) runs [`scripts/release.sh`](scripts/release.sh), which archives a universal build signed with Developer ID, notarizes and staples it, and attaches it as a notarized `Slate.dmg` to a GitHub release for the tag.
+On a Mac whose keychain holds the Developer ID Application certificate, run [`scripts/release.sh`](scripts/release.sh), then publish its disk image:
 
-The workflow needs these repository secrets:
+```sh
+VERSION=1.0.0 NOTARY_KEY_ID=<API key ID> scripts/release.sh
+gh release create v1.0.0 build/release/Slate.dmg --title "Slate 1.0.0" --generate-notes
+```
+
+The script archives a universal build signed with Developer ID, notarizes and staples it, and writes it into a notarized `build/release/Slate.dmg`. The script's header lists where it finds the notarization key and issuer ID.
+
+The [release workflow](.github/workflows/release.yml) does the same on GitHub when run by hand on a tag. It needs these repository secrets:
 
 | Secret | Value |
 | --- | --- |

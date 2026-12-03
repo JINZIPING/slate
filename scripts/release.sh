@@ -4,17 +4,18 @@
 # Environment:
 #   VERSION           version to stamp, e.g. 1.2.0
 #   BUILD_NUMBER      build number, default 1
-#   NOTARY_KEY_PATH   App Store Connect API key (.p8)
-#   NOTARY_KEY_ID     its key ID
-#   NOTARY_ISSUER_ID  its issuer ID
+#   NOTARY_KEY_ID     App Store Connect API key ID
+#   NOTARY_KEY_PATH   that key (.p8), default ~/.appstoreconnect/private_keys/AuthKey_<key ID>.p8
+#   NOTARY_ISSUER_ID  its issuer ID, default the issuer_id in ~/.asc/config.json
 # The Developer ID Application certificate of team TEAM_ID must be in the keychain.
 set -euo pipefail
 
 TEAM_ID=744TW57D7X
 
 : "${VERSION:?set VERSION, e.g. 1.2.0}"
-: "${NOTARY_KEY_PATH:?set NOTARY_KEY_PATH}"
 : "${NOTARY_KEY_ID:?set NOTARY_KEY_ID}"
+: "${NOTARY_KEY_PATH:=$HOME/.appstoreconnect/private_keys/AuthKey_$NOTARY_KEY_ID.p8}"
+: "${NOTARY_ISSUER_ID:=$(plutil -extract issuer_id raw -o - "$HOME/.asc/config.json" 2>/dev/null || true)}"
 : "${NOTARY_ISSUER_ID:?set NOTARY_ISSUER_ID}"
 
 cd "$(dirname "$0")/.."
