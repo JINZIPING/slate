@@ -1,0 +1,80 @@
+# Slate
+
+Slate is a small macOS app for managing agent skills. It keeps your skills in one local store, lets you group them into named slates, and writes a slate into a project's `.claude/skills` and `.agents/skills` in one step.
+
+## Features
+
+- **Store**: browse every skill in `~/.agents/skills-suites/store`, in collapsible groups, read its files, and view `SKILL.md` rendered or as text. Create a group, or rename one or move it to the Trash from its context menu; slates follow a renamed group. Move skills to another group, or to the Trash, from the context menu; Command-Delete also moves them to the Trash. Skills that share a name with another skill in the store are marked.
+- **Import**: from folders you pick, or from a GitHub repository (`owner/repo` or any clone URL, cloned with your git and credentials). Slate finds every skill inside (any folder with a `SKILL.md`, at any depth) and copies each skill folder, without any `.git` inside, side by side into a group you choose: an existing one, a new one, or none. If a skill's folder is already taken there, choose replace, skip, or cancel.
+- **Slates**: create, rename, and delete named lists of skills from the store, adding skills one by one or a whole group at once. Skills with the same name in different groups can each go into a different slate.
+- **Backup**: review the skills and files added, modified, or deleted since the last backup, then commit `~/.agents/skills-suites` with git and push it to a repository you choose over SSH, using your SSH keys. To restore it on another Mac, clone that repository to `~/.agents/skills-suites`.
+- **Export**: write a slate into a project's `.claude/skills` and `.agents/skills`, as symbolic links into the store, or as copies in `.agents/skills` with `.claude/skills` a relative link to that folder, so the project works when shared on its own, each named after the skill, whatever folders it sits in within the store. If those directories already have skills, choose overwrite, append, or cancel.
+
+## Requirements
+
+macOS 14 or later. Importing from GitHub and backing up use `/usr/bin/git`, which comes with the Xcode Command Line Tools.
+
+## Install
+
+Download `Slate.dmg` from the [latest release](https://github.com/JINZIPING/slate/releases/latest), open it, and drag `Slate.app` to `/Applications`. Release builds are signed with a Developer ID and notarized by Apple, so they open without a Gatekeeper warning.
+
+## Build from source
+
+Requires Xcode 16 or later.
+
+```sh
+git clone https://github.com/JINZIPING/slate.git
+cd slate
+xcodebuild -project Slate.xcodeproj -scheme Slate -configuration Release -derivedDataPath build build
+open build/Build/Products/Release/Slate.app
+```
+
+Or open `Slate.xcodeproj` in Xcode and run the `Slate` scheme.
+
+## How it works
+
+Slate keeps everything in `~/.agents/skills-suites/`:
+
+```
+~/.agents/skills-suites/
+├── store/          # skills, each a folder with a SKILL.md, at the top or in one level of group folders
+└── slates.json     # your slates
+```
+
+`slates.json` lists each slate by name and the paths of its skills within the store:
+
+```json
+{
+  "slates": [
+    { "name": "backend", "skills": ["code-review", "db/postgres-schema"] }
+  ]
+}
+```
+
+A slate refers to a skill by that path, compared ignoring case, so moving or renaming a skill's folder outside Slate takes it out of its slates. Export names each skill after the `name` in its `SKILL.md` front matter, so one slate cannot hold two skills of the same name. Slate writes only to the store (when importing or renaming), to `slates.json`, to the git repository of `~/.agents/skills-suites` (when backing up), and to the two skill directories of the project you export to.
+
+## Development
+
+```sh
+xcodebuild -project Slate.xcodeproj -scheme Slate -destination 'platform=macOS' -derivedDataPath build test
+```
+
+The core logic lives in `Slate/Core/` and is covered by the tests in `SlateTests/`; the views are in `Slate/Views/`.
+
+## Releasing
+
+Push a tag such as `v1.0.0`. The [release workflow](.github/workflows/release.yml) runs [`scripts/release.sh`](scripts/release.sh), which archives a universal build signed with Developer ID, notarizes and staples it, and attaches it as a notarized `Slate.dmg` to a GitHub release for the tag.
+
+The workflow needs these repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `DEVELOPER_ID_P12_BASE64` | The Developer ID Application certificate and its private key, exported as `.p12` and base64-encoded |
+| `DEVELOPER_ID_P12_PASSWORD` | The `.p12` export password |
+| `NOTARY_PRIVATE_KEY` | Contents of an App Store Connect API key (`.p8`) |
+| `NOTARY_KEY_ID` | That key's ID |
+| `NOTARY_ISSUER_ID` | Its issuer ID |
+
+## License
+
+[MIT](LICENSE)

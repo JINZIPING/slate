@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F4F6"/><stop offset="1" stop-color="#D3DCE1"/></linearGradient>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity="0.25"/></filter>
+<filter id="s2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#1D262B" flood-opacity="0.35"/></filter>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#sh)"/>
+<g transform="translate(512 504) scale(1.1) translate(-512 -548)">
+<g filter="url(#s2)">
+<path d="M512 596 L792 676 L512 756 L232 676 Z" fill="#3B4A54"/>
+<path d="M232 676 L512 756 L792 676 L792 700 L512 780 L232 700 Z" fill="#2A353C"/>
+</g>
+<g filter="url(#s2)">
+<path d="M512 456 L792 536 L512 616 L232 536 Z" fill="#53646F"/>
+<path d="M232 536 L512 616 L792 536 L792 560 L512 640 L232 560 Z" fill="#3B4A54"/>
+</g>
+<g filter="url(#s2)">
+<path d="M512 316 L792 396 L512 476 L232 396 Z" fill="#6E808C"/>
+<path d="M232 396 L512 476 L792 396 L792 420 L512 500 L232 420 Z" fill="#53646F"/>
+</g>
+</g>
+</svg>
