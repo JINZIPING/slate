@@ -18,6 +18,8 @@ macOS 14 or later. Importing from GitHub and backing up use `/usr/bin/git`, whic
 
 Download `Slate.dmg` from the [latest release](https://github.com/JINZIPING/slate/releases/latest), open it, and drag `Slate.app` to `/Applications`. Release builds are signed with a Developer ID and notarized by Apple, so they open without a Gatekeeper warning.
 
+Slate checks for a newer release once a day, and on demand with **Slate › Check for Updates…**; it downloads the update, installs it in place, and relaunches. Versions before 0.2.0 have no updater: install 0.2.0 or later from the disk image once.
+
 ## Build from source
 
 Requires Xcode 16 or later.
@@ -67,14 +69,16 @@ The core logic lives in `Slate/Core/` and is covered by the tests in `SlateTests
 
 ## Releasing
 
-On a Mac whose keychain holds the Developer ID Application certificate, run [`scripts/release.sh`](scripts/release.sh), then publish its disk image:
+On a Mac whose keychain holds the Developer ID Application certificate, run [`scripts/release.sh`](scripts/release.sh), then publish its disk image and appcast:
 
 ```sh
 VERSION=1.0.0 NOTARY_KEY_ID=<API key ID> scripts/release.sh
-gh release create v1.0.0 build/release/Slate.dmg --title "Slate 1.0.0" --generate-notes
+gh release create v1.0.0 build/release/Slate.dmg build/release/appcast.xml --title "Slate 1.0.0" --generate-notes
 ```
 
-The script archives a universal build signed with Developer ID, notarizes and staples it, and writes it into a notarized `build/release/Slate.dmg`. The script's header lists where it finds the notarization key and issuer ID.
+The script archives a universal build signed with Developer ID, notarizes and staples it, and writes it into a notarized `build/release/Slate.dmg`. It signs the disk image with the Sparkle update key and writes `build/release/appcast.xml`, the feed installed copies read from the latest release. The script's header lists where it finds the notarization key, issuer ID, and update key.
+
+The update key is an EdDSA key that Sparkle's `generate_keys` saved in the login keychain; its public half is `SUPublicEDKey` in [`Slate/Info.plist`](Slate/Info.plist). Keep a backup (`generate_keys -x <file>` exports it): without it, installed copies cannot accept another update.
 
 The [release workflow](.github/workflows/release.yml) does the same on GitHub when run by hand on a tag. It needs these repository secrets:
 
@@ -85,6 +89,7 @@ The [release workflow](.github/workflows/release.yml) does the same on GitHub wh
 | `NOTARY_PRIVATE_KEY` | Contents of an App Store Connect API key (`.p8`) |
 | `NOTARY_KEY_ID` | That key's ID |
 | `NOTARY_ISSUER_ID` | Its issuer ID |
+| `SPARKLE_PRIVATE_KEY` | The update key, as `generate_keys -x` exports it |
 
 ## License
 

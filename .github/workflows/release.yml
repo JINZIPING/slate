@@ -27,23 +27,26 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain"
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
 
-      - name: Write notary key
+      - name: Write notary and update signing keys
         env:
           NOTARY_PRIVATE_KEY: ${{ secrets.NOTARY_PRIVATE_KEY }}
-        run: printf '%s' "$NOTARY_PRIVATE_KEY" > "$RUNNER_TEMP/notary.p8"
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          printf '%s' "$NOTARY_PRIVATE_KEY" > "$RUNNER_TEMP/notary.p8"
+          printf '%s' "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle.key"
 
       - name: Build, sign and notarize
         env:
           NOTARY_KEY_PATH: ${{ runner.temp }}/notary.p8
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
-          BUILD_NUMBER: ${{ github.run_number }}
+          SPARKLE_KEY_PATH: ${{ runner.temp }}/sparkle.key
         run: VERSION="${GITHUB_REF_NAME#v}" scripts/release.sh
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/release/Slate.dmg --title "Slate ${GITHUB_REF_NAME#v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" build/release/Slate.dmg build/release/appcast.xml --title "Slate ${GITHUB_REF_NAME#v}" --generate-notes
 
       - name: Remove signing keychain
         if: always()

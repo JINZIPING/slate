@@ -4,6 +4,7 @@ import SwiftUI
 struct SlateApp: App {
 	@NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 	@State private var model = AppModel()
+	@StateObject private var updater = Updater()
 
 	var body: some Scene {
 		Window("Slate", id: "main") {
@@ -12,6 +13,7 @@ struct SlateApp: App {
 		}
 		.commands {
 			SlateCommands()
+			UpdateCommands(updater: updater)
 		}
 	}
 }
