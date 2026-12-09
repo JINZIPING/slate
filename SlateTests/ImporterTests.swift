@@ -38,9 +38,9 @@ struct ImporterTests {
 		let result = try importer.write(try plan("src/one-dir", "bundle"), choice: .skip)
 
 		#expect(result.imported == ["one-dir", "three-dir", "two-dir"])
-		#expect(box.entries("suites/store") == ["one-dir", "three-dir", "two-dir"])
-		#expect(box.read("suites/store/one-dir/.hidden") == "h")
-		#expect(box.linkDestination("suites/store/one-dir/alias.md") == "SKILL.md")
+		#expect(box.entries("suites") == ["one-dir", "three-dir", "two-dir"])
+		#expect(box.read("suites/one-dir/.hidden") == "h")
+		#expect(box.linkDestination("suites/one-dir/alias.md") == "SKILL.md")
 		#expect(box.snapshot("src").merging(box.snapshot("bundle")) { $1 } == sourcesBefore)
 	}
 
@@ -50,19 +50,19 @@ struct ImporterTests {
 		try box.write("src/pdf/vendor/.git", "gitdir: elsewhere")
 		try box.write("src/pdf/vendor/tool.sh", "t")
 		_ = try importer.write(try plan("src"), choice: .skip)
-		#expect(box.entries("suites/store/pdf") == ["SKILL.md", "vendor"])
-		#expect(box.entries("suites/store/pdf/vendor") == ["tool.sh"])
+		#expect(box.entries("suites/pdf") == ["SKILL.md", "vendor"])
+		#expect(box.entries("suites/pdf/vendor") == ["tool.sh"])
 	}
 
 	@Test func importsIntoAGroup() throws {
 		try box.skill("src/x/pdf", name: "pdf")
 		_ = try importer.write(try plan("src", group: "tools"), choice: .skip)
-		#expect(box.entries("suites/store") == ["tools"])
-		#expect(box.entries("suites/store/tools") == ["pdf"])
+		#expect(box.entries("suites") == ["tools"])
+		#expect(box.entries("suites/tools") == ["pdf"])
 	}
 
 	@Test func refusesAGroupThatIsASkillOrHasNoUsableName() throws {
-		try box.skill("suites/store/tools", name: "tools")
+		try box.skill("suites/tools", name: "tools")
 		try box.skill("src/pdf", name: "pdf")
 		for group in ["tools", "a/b"] {
 			guard case .refused = check("src", group: group) else {
@@ -73,8 +73,8 @@ struct ImporterTests {
 	}
 
 	@Test func refusesSourcesTouchingTheSuitesDirectory() throws {
-		try box.skill("suites/store/x", name: "x")
-		for source in ["suites", "suites/store", ""] {
+		try box.skill("suites/x", name: "x")
+		for source in ["suites", "suites", ""] {
 			guard case .refused = check(source) else {
 				Issue.record("expected refusal for \(source)")
 				continue
@@ -119,8 +119,8 @@ struct ImporterTests {
 	}
 
 	@Test func conflictsOnlyWhereTheDestinationIsTaken() throws {
-		try box.skill("suites/store/old-dir", name: "Alpha")
-		try box.mkdir("suites/store/beta")
+		try box.skill("suites/old-dir", name: "Alpha")
+		try box.mkdir("suites/beta")
 		try box.skill("src/alpha", name: "alpha")
 		try box.skill("src/beta", name: "beta")
 		let plan = try plan("src")
@@ -128,7 +128,7 @@ struct ImporterTests {
 	}
 
 	@Test func refusesReplacingAGroup() throws {
-		try box.skill("suites/store/tools/x", name: "x")
+		try box.skill("suites/tools/x", name: "x")
 		try box.skill("src/tools", name: "tools")
 		guard case .refused(let problems) = check("src") else {
 			Issue.record("expected refusal")
@@ -138,32 +138,32 @@ struct ImporterTests {
 	}
 
 	@Test func skipKeepsExistingAndImportsTheRest() throws {
-		try box.skill("suites/store/alpha", name: "alpha", description: "old")
+		try box.skill("suites/alpha", name: "alpha", description: "old")
 		try box.skill("src/alpha", name: "alpha", description: "new")
 		try box.skill("src/gamma", name: "gamma")
-		let before = box.snapshot("suites/store/alpha")
+		let before = box.snapshot("suites/alpha")
 		let result = try importer.write(try plan("src"), choice: .skip)
 		#expect(result.skipped == ["alpha"])
 		#expect(result.imported == ["gamma"])
-		#expect(box.snapshot("suites/store/alpha") == before)
+		#expect(box.snapshot("suites/alpha") == before)
 	}
 
 	@Test func replaceDeletesOnlyTheDestination() throws {
-		try box.skill("suites/store/nested/old-dir", name: "Alpha", description: "old")
-		try box.write("suites/store/ALPHA", "stray file")
+		try box.skill("suites/nested/old-dir", name: "Alpha", description: "old")
+		try box.write("suites/ALPHA", "stray file")
 		try box.skill("src/alpha", name: "alpha", description: "new")
 		_ = try importer.write(try plan("src"), choice: .replace)
-		#expect(box.entries("suites/store") == ["alpha", "nested"])
-		#expect(box.entries("suites/store/nested") == ["old-dir"])
-		#expect(box.read("suites/store/alpha/SKILL.md")?.contains("new") == true)
+		#expect(box.entries("suites") == ["alpha", "nested"])
+		#expect(box.entries("suites/nested") == ["old-dir"])
+		#expect(box.read("suites/alpha/SKILL.md")?.contains("new") == true)
 	}
 
 	@Test func replaceRemovesOnlyTheLinkForALinkedSkill() throws {
 		try box.skill("outside/alpha", name: "alpha", description: "outside")
-		try box.link("suites/store/alpha", to: box.url("outside/alpha").path)
+		try box.link("suites/alpha", to: box.url("outside/alpha").path)
 		try box.skill("src/alpha", name: "alpha", description: "new")
 		_ = try importer.write(try plan("src"), choice: .replace)
-		#expect(box.type("suites/store/alpha") == .typeDirectory)
+		#expect(box.type("suites/alpha") == .typeDirectory)
 		#expect(box.read("outside/alpha/SKILL.md")?.contains("outside") == true)
 	}
 }

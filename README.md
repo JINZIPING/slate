@@ -4,7 +4,7 @@ Slate is a small macOS app for managing agent skills. It keeps your skills in on
 
 ## Features
 
-- **Store**: browse every skill in `~/.agents/skills-suites/store`, in collapsible groups, read its files, and view `SKILL.md` rendered or as text. Create a group, or rename one or move it to the Trash from its context menu; slates follow a renamed group. Move skills to another group, or to the Trash, from the context menu; Command-Delete also moves them to the Trash. Skills that share a name with another skill in the store are marked.
+- **Store**: browse every skill in `~/.agents/skills-suites`, in collapsible groups, read its files, and view `SKILL.md` rendered or as text. Create a group, or rename one or move it to the Trash from its context menu; slates follow a renamed group. Move skills to another group, or to the Trash, from the context menu; Command-Delete also moves them to the Trash. Skills that share a name with another skill in the store are marked.
 - **Import**: from folders you pick, or from a GitHub repository (`owner/repo` or any clone URL, cloned with your git and credentials). Slate finds every skill inside (any folder with a `SKILL.md`, at any depth) and copies each skill folder, without any `.git` inside, side by side into a group you choose: an existing one, a new one, or none. If a skill's folder is already taken there, choose replace, skip, or cancel.
 - **Slates**: create, rename, and delete named lists of skills from the store, adding skills one by one or a whole group at once. Skills with the same name in different groups can each go into a different slate.
 - **Backup**: review the skills and files added, modified, or deleted since the last backup, then commit `~/.agents/skills-suites` with git and push it to a repository you choose over SSH, using your SSH keys. To restore it on another Mac, clone that repository to `~/.agents/skills-suites`.
@@ -37,9 +37,13 @@ Slate keeps everything in `~/.agents/skills-suites/`:
 
 ```
 ~/.agents/skills-suites/
-├── store/          # skills, each a folder with a SKILL.md, at the top or in one level of group folders
+├── <skill>/        # a skill: a folder with a SKILL.md
+├── <group>/        # a group folder holding skills
+│   └── <skill>/
 └── slates.json     # your slates
 ```
+
+The skills sit at the top of that folder or in one level of group folders; together they are the store. Folders whose names start with a dot, such as `.git`, are not part of it.
 
 `slates.json` lists each slate by name and the paths of its skills within the store:
 

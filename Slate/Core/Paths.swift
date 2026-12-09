@@ -3,7 +3,8 @@ import Foundation
 struct SuitePaths: Sendable {
 	let suites: URL
 
-	var store: URL { suites.appendingPathComponent("store", isDirectory: true) }
+	/// store is the folder that holds the skills and group folders: the suites folder itself, beside slates.json.
+	var store: URL { suites }
 	var config: URL { suites.appendingPathComponent("slates.json", isDirectory: false) }
 
 	static let standard = SuitePaths(

@@ -22,7 +22,7 @@ struct BackupTests {
 	}
 
 	@Test func connectsThenPushesOnlyWhenSomethingChanged() async throws {
-		try box.skill("suites/store/pdf", name: "pdf")
+		try box.skill("suites/pdf", name: "pdf")
 		try box.write("suites/slates.json", "{}")
 		let remote = box.url("remote.git")
 		try await Git.run(["init", "-q", "--bare", "-b", "main", remote.path])
@@ -33,7 +33,7 @@ struct BackupTests {
 		#expect(await Backup.remote(of: suites) == remote.path)
 		#expect(try await Backup.backUp(suites, at: .now))
 		#expect(try await commits(in: remote) == 1)
-		#expect(try await Git.run(["--git-dir", remote.path, "ls-tree", "-r", "--name-only", "main"]).split(separator: "\n") == [".gitignore", "slates.json", "store/pdf/SKILL.md"])
+		#expect(try await Git.run(["--git-dir", remote.path, "ls-tree", "-r", "--name-only", "main"]).split(separator: "\n") == [".gitignore", "pdf/SKILL.md", "slates.json"])
 
 		#expect(try await !Backup.backUp(suites, at: .now))
 		try box.write("suites/slates.json", "{\"slates\":[]}")
@@ -42,9 +42,9 @@ struct BackupTests {
 	}
 
 	@Test func listsChangesBySkill() async throws {
-		try box.skill("suites/store/tools/kept", name: "kept")
-		try box.write("suites/store/tools/kept/notes.md", "old")
-		try box.skill("suites/store/gone", name: "gone")
+		try box.skill("suites/tools/kept", name: "kept")
+		try box.write("suites/tools/kept/notes.md", "old")
+		try box.skill("suites/gone", name: "gone")
 		try box.write("suites/slates.json", "{}")
 		let remote = box.url("remote.git")
 		try await Git.run(["init", "-q", "--bare", "-b", "main", remote.path])
@@ -52,18 +52,18 @@ struct BackupTests {
 		try await connect(to: remote)
 		_ = try await Backup.backUp(suites, at: .now)
 
-		try box.write("suites/store/tools/kept/notes.md", "new")
-		try box.write("suites/store/tools/kept/extra.md", "x")
-		try FileManager.default.removeItem(at: box.url("suites/store/gone"))
-		try box.skill("suites/store/tools/fresh", name: "fresh")
+		try box.write("suites/tools/kept/notes.md", "new")
+		try box.write("suites/tools/kept/extra.md", "x")
+		try FileManager.default.removeItem(at: box.url("suites/gone"))
+		try box.skill("suites/tools/fresh", name: "fresh")
 		try box.write("suites/slates.json", "{\"slates\":[]}")
 
-		let changes = try await Backup.changes(in: suites, skills: ["store/tools/kept", "store/tools/fresh"])
+		let changes = try await Backup.changes(in: suites, skills: ["tools/kept", "tools/fresh"])
 		#expect(changes == [
+			BackupChange(kind: .deleted, path: "gone"),
 			BackupChange(kind: .modified, path: "slates.json"),
-			BackupChange(kind: .deleted, path: "store/gone"),
-			BackupChange(kind: .added, path: "store/tools/fresh"),
-			BackupChange(kind: .modified, path: "store/tools/kept"),
+			BackupChange(kind: .added, path: "tools/fresh"),
+			BackupChange(kind: .modified, path: "tools/kept"),
 		])
 	}
 }

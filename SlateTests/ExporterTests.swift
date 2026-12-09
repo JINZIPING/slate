@@ -11,8 +11,8 @@ struct ExporterTests {
 		exporter = Exporter(paths: box.paths, home: box.url("home"))
 		try box.mkdir("home")
 		try box.mkdir("project")
-		try box.skill("suites/store/pdf", name: "pdf-tools")
-		try box.skill("suites/store/group/review", name: "code-review")
+		try box.skill("suites/pdf", name: "pdf-tools")
+		try box.skill("suites/group/review", name: "code-review")
 	}
 
 	private var store: StoreState { StoreScanner.scanStore(at: box.store) }
@@ -37,7 +37,7 @@ struct ExporterTests {
 
 	@Test func refusesHomeAndSuites() {
 		#expect(refused(project: box.url("home")) != nil)
-		#expect(refused(project: box.url("suites/store")) != nil)
+		#expect(refused(project: box.url("suites")) != nil)
 		#expect(refused(project: box.url("suites")) != nil)
 	}
 
@@ -52,7 +52,7 @@ struct ExporterTests {
 	}
 
 	@Test func refusesMissingEntriesAndNameClashes() throws {
-		try box.skill("suites/store/other/review", name: "Code-Review")
+		try box.skill("suites/other/review", name: "Code-Review")
 		let problems = try #require(refused(Slate(name: "s", skills: ["PDF", "gone", "group/review", "other/review"])))
 		#expect(problems.count == 2)
 		#expect(problems[0].contains("gone"))
@@ -76,28 +76,28 @@ struct ExporterTests {
 	}
 
 	@Test func copiesIntoAgentsAndLinksClaudeToTheCopies() throws {
-		try box.write("suites/store/pdf/.hidden", "h")
-		try box.link("suites/store/pdf/alias.md", to: "SKILL.md")
+		try box.write("suites/pdf/.hidden", "h")
+		try box.link("suites/pdf/alias.md", to: "SKILL.md")
 		try exporter.write(try ready(.copy), choice: .append)
 		#expect(box.linkDestination("project/.claude/skills") == "../.agents/skills")
 		#expect(box.type("project/.agents/skills/pdf-tools") == .typeDirectory)
 		#expect(box.read("project/.agents/skills/pdf-tools/.hidden") == "h")
 		#expect(box.linkDestination("project/.agents/skills/pdf-tools/alias.md") == "SKILL.md")
-		try box.write("suites/store/pdf/SKILL.md", "changed")
+		try box.write("suites/pdf/SKILL.md", "changed")
 		#expect(box.read("project/.claude/skills/pdf-tools/SKILL.md") != "changed")
 	}
 
 	@Test func overwriteLeavesOnlyTheSlateAndKeepsStoreIntact() throws {
 		try box.write("project/.claude/skills/other/SKILL.md", "x")
 		try box.write("project/.claude/skills/.DS_Store", "x")
-		try box.link("project/.agents/skills/old-link", to: box.url("suites/store/group/review").path)
-		let storeBefore = box.snapshot("suites/store")
+		try box.link("project/.agents/skills/old-link", to: box.url("suites/group/review").path)
+		let storeBefore = box.snapshot("suites")
 		let plan = try ready(.link)
 		#expect(plan.existingTargets.count == 2)
 		try exporter.write(plan, choice: .overwrite)
 		#expect(box.entries("project/.claude/skills") == ["code-review", "pdf-tools"])
 		#expect(box.entries("project/.agents/skills") == ["code-review", "pdf-tools"])
-		#expect(box.snapshot("suites/store") == storeBefore)
+		#expect(box.snapshot("suites") == storeBefore)
 	}
 
 	@Test func appendKeepsOthersAndReplacesNamesIgnoringCase() throws {
