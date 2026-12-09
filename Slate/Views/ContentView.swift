@@ -6,6 +6,7 @@ struct ContentView: View {
 	@State private var slateSelection = Set<String>()
 
 	var body: some View {
+		@Bindable var model = model
 		NavigationSplitView {
 			SidebarView()
 				.navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
@@ -26,29 +27,15 @@ struct ContentView: View {
 				}
 				.help("Refresh")
 			}
-			ToolbarItem(placement: .primaryAction) {
-				Button("Back Up", systemImage: "icloud.and.arrow.up") {
-					model.startBackup()
-				}
-				.help("Back Up Skills Suites")
-				.disabled(model.backingUp)
-			}
 		}
+		.iconOnlyToolbar()
 		.onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
 			model.reload()
 		}
-		.alert(
-			model.notice?.title ?? "",
-			isPresented: presence(\.notice),
-			presenting: model.notice
-		) { _ in
-			Button("OK") {}
-		} message: { notice in
-			Text(notice.message)
-		}
+		.noticeAlert($model.notice)
 		.alert(
 			"Skills already in the store",
-			isPresented: presence(\.pendingImport),
+			isPresented: $model.pendingImport.isPresent(),
 			presenting: model.pendingImport
 		) { pending in
 			Button("Replace", role: .destructive) {
@@ -65,7 +52,7 @@ struct ContentView: View {
 		}
 		.alert(
 			"The project already has skills",
-			isPresented: presence(\.pendingExport),
+			isPresented: $model.pendingExport.isPresent(),
 			presenting: model.pendingExport
 		) { pending in
 			Button("Overwrite", role: .destructive) {
@@ -80,16 +67,8 @@ struct ContentView: View {
 		} message: { pending in
 			Text(exportWarning(pending.plan))
 		}
-		.sheet(isPresented: Binding(get: { model.importing }, set: { model.importing = $0 })) {
+		.sheet(isPresented: $model.importing) {
 			ImportSheet()
-		}
-		.sheet(isPresented: Binding(get: { model.settingUpBackup }, set: { model.settingUpBackup = $0 })) {
-			BackupSheet()
-		}
-		.sheet(isPresented: Binding(get: { model.pendingBackup != nil }, set: { if !$0 { model.pendingBackup = nil } })) {
-			if let pending = model.pendingBackup {
-				BackupReviewSheet(pending: pending)
-			}
 		}
 		.frame(minWidth: 940, minHeight: 560)
 	}
@@ -114,7 +93,7 @@ struct ContentView: View {
 			SkillDetailView(skill: skill)
 				.id(skill.id)
 		} else {
-			ContentUnavailableView("No Skill Selected", systemImage: "doc.text")
+			ContentUnavailableView("No Skill Selected", systemImage: "puzzlepiece.extension")
 		}
 	}
 
@@ -131,13 +110,6 @@ struct ContentView: View {
 			}
 			return model.skills.first { $0.id == id }
 		}
-	}
-
-	private func presence<Value>(_ keyPath: ReferenceWritableKeyPath<AppModel, Value?>) -> Binding<Bool> {
-		Binding(
-			get: { model[keyPath: keyPath] != nil },
-			set: { if !$0 { model[keyPath: keyPath] = nil } }
-		)
 	}
 
 	private func importWarning(_ plan: ImportPlan) -> String {

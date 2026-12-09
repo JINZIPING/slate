@@ -11,7 +11,7 @@ struct SidebarView: View {
 	var body: some View {
 		@Bindable var model = model
 		List(selection: $model.selection) {
-			Label("Store", systemImage: "tray.full")
+			Label("Store", systemImage: "books.vertical")
 				.tag(SidebarItem.store)
 			Section("Slates") {
 				ForEach(model.slates, id: \.key) { slate in
@@ -21,6 +21,12 @@ struct SidebarView: View {
 			}
 		}
 		.contextMenu(forSelectionType: SidebarItem.self) { items in
+			if items == [.store] {
+				Button("Reveal in Finder") {
+					NSWorkspace.shared.activateFileViewerSelecting([model.paths.store])
+				}
+				.disabled(model.store == .missing)
+			}
 			if let slate = editableSlate(items) {
 				Button("Rename") {
 					startRenaming(slate)
@@ -36,7 +42,7 @@ struct SidebarView: View {
 			}
 		}
 		.focusedValue(\.delete, deleteSelectedSlate)
-		.safeAreaInset(edge: .bottom, spacing: 0) {
+		.listFooter {
 			footer
 		}
 		.onChange(of: focusedKey) { previous, _ in
@@ -86,8 +92,9 @@ struct SidebarView: View {
 		return model.slate(withKey: key)
 	}
 
+	@ViewBuilder
 	private var footer: some View {
-		VStack(alignment: .leading, spacing: 6) {
+		Group {
 			if let error = model.configError {
 				Text(error)
 					.font(.caption)
@@ -104,20 +111,23 @@ struct SidebarView: View {
 					.font(.caption)
 					.foregroundStyle(.secondary)
 			}
-			Button {
-				creatingSlate = true
-			} label: {
-				Label("New Slate", systemImage: "plus")
-			}
-			.buttonStyle(.borderless)
-			.disabled(!model.canCreateSlate)
-			.help("New Slate")
-			.sheet(isPresented: $creatingSlate) {
-				AddSkillsSheet(newSlateNamed: SlateRules.untitledName(in: model.slates))
+		}
+		.padding(.horizontal, FooterButtonStyle.labelInset)
+		Button {
+			creatingSlate = true
+		} label: {
+			Label {
+				Text("New Slate")
+			} icon: {
+				BadgedPlusIcon(systemName: "square.stack.3d.up")
 			}
 		}
-		.frame(maxWidth: .infinity, alignment: .leading)
-		.padding(10)
+		.buttonStyle(.footer)
+		.disabled(!model.canCreateSlate)
+		.help("New Slate")
+		.sheet(isPresented: $creatingSlate) {
+			AddSkillsSheet(newSlateNamed: SlateRules.untitledName(in: model.slates))
+		}
 	}
 
 	private func startRenaming(_ slate: Slate) {

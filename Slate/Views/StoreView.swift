@@ -3,7 +3,7 @@ import SwiftUI
 struct StoreView: View {
 	@Environment(AppModel.self) private var model
 	@Binding var selection: Set<String>
-	@State private var collapsed = Set<String>()
+	@State private var expanded = Set<String>()
 	@State private var renamingGroup: String?
 	@State private var draftName = ""
 	@State private var creatingGroup = false
@@ -18,16 +18,6 @@ struct StoreView: View {
 						model.importing = true
 					}
 					.help("Import Skills")
-					Button("New Group", systemImage: "folder.badge.plus") {
-						draftName = ""
-						creatingGroup = true
-					}
-					.help("New Group")
-					Button("Reveal Store", systemImage: "folder") {
-						NSWorkspace.shared.activateFileViewerSelecting([model.paths.store])
-					}
-					.help("Show Store in Finder")
-					.disabled(model.store == .missing)
 				}
 			}
 			.alert(
@@ -59,7 +49,7 @@ struct StoreView: View {
 				TextField("Name", text: $draftName)
 				Button("Create") {
 					if let name = model.createGroup(draftName) {
-						collapsed.remove(name)
+						expanded.insert(name)
 					}
 				}
 				Button("Cancel", role: .cancel) {}
@@ -73,7 +63,7 @@ struct StoreView: View {
 		switch model.store {
 		case .missing:
 			ContentUnavailableView {
-				Label("The store is missing", systemImage: "tray")
+				Label("The store is missing", systemImage: "folder.badge.questionmark")
 			} description: {
 				Text(model.paths.store.path)
 					.textSelection(.enabled)
@@ -91,7 +81,7 @@ struct StoreView: View {
 		List(selection: $selection) {
 			ForEach(model.storeGroups) { group in
 				if let name = group.name {
-					GroupHeader(name: name, count: group.skills.count, collapsed: $collapsed)
+					GroupHeader(name: name, count: group.skills.count, expanded: $expanded)
 						.contextMenu {
 							Button("Rename Group...") {
 								draftName = name
@@ -100,8 +90,10 @@ struct StoreView: View {
 							Button("Move to Trash...") {
 								trashingGroup = group
 							}
+							Divider()
+							Button("New Group...", action: startCreatingGroup)
 						}
-					if !collapsed.contains(name) {
+					if expanded.contains(name) {
 						rows(group)
 					}
 				} else {
@@ -111,6 +103,9 @@ struct StoreView: View {
 		}
 		.contextMenu(forSelectionType: String.self) { ids in
 			let chosen = skills(ids)
+			if ids.isEmpty {
+				Button("New Group...", action: startCreatingGroup)
+			}
 			if chosen.count == 1 {
 				Button("Reveal in Finder") {
 					NSWorkspace.shared.activateFileViewerSelecting([chosen[0].path])
@@ -131,9 +126,16 @@ struct StoreView: View {
 			}
 		}
 		.focusedValue(\.delete, selection.isEmpty ? nil : DeleteAction(title: "Move to Trash") { trash(skills(selection)) })
+		.listFooter {
+			Button(action: startCreatingGroup) {
+				Label("New Group", systemImage: "folder.badge.plus")
+			}
+			.buttonStyle(.footer)
+			.help("New Group")
+		}
 		.overlay {
 			if model.storeGroups.isEmpty {
-				ContentUnavailableView("No Skills", systemImage: "tray", description: Text("Import skills, or place them in \(model.paths.store.path)."))
+				ContentUnavailableView("No Skills", systemImage: "books.vertical", description: Text("Import skills, or place them in \(model.paths.store.path)."))
 			}
 		}
 	}
@@ -146,6 +148,11 @@ struct StoreView: View {
 		}
 	}
 
+	private func startCreatingGroup() {
+		draftName = ""
+		creatingGroup = true
+	}
+
 	private func renameGroup(_ group: String) {
 		let folder = model.paths.store.appendingPathComponent(group, isDirectory: true)
 		guard let renamed = model.renameGroup(group, to: draftName), renamed != folder else {
@@ -154,8 +161,8 @@ struct StoreView: View {
 		selection = Set(selection.map { selected in
 			FilePaths.isSameOrInside(selected, folder.path) ? renamed.path + selected.dropFirst(folder.path.count) : selected
 		})
-		if collapsed.remove(group) != nil {
-			collapsed.insert(renamed.lastPathComponent)
+		if expanded.remove(group) != nil {
+			expanded.insert(renamed.lastPathComponent)
 		}
 	}
 
@@ -169,13 +176,16 @@ struct StoreView: View {
 		}
 		model.trashGroup(name)
 		selection.subtract(group.skills.map(\.skill.id))
-		collapsed.remove(name)
+		expanded.remove(name)
 	}
 
 	private func move(_ skills: [Skill], to group: String?) {
 		let moved = model.moveSkills(skills, to: group)
 		selection.subtract(skills.map(\.id))
 		selection.formUnion(moved.map(\.path))
+		if let group {
+			expanded.insert(group)
+		}
 	}
 
 	private func trash(_ skills: [Skill]) {
@@ -184,19 +194,19 @@ struct StoreView: View {
 	}
 }
 
-/// GroupHeader is the row that starts a group in a skill list: a chevron that folds the group, an optional control, the group's name, and how many skills it holds.
+/// GroupHeader is the row that starts a group in a skill list: a chevron that folds the group, an optional control, the group's name, and how many skills it holds. Groups start folded; `expanded` holds the names of the open ones.
 struct GroupHeader<Control: View>: View {
 	let name: String
 	let count: Int
-	@Binding var collapsed: Set<String>
+	@Binding var expanded: Set<String>
 	@ViewBuilder var control: Control
 
 	var body: some View {
-		let expanded = !collapsed.contains(name)
+		let isExpanded = expanded.contains(name)
 		HStack(spacing: 6) {
 			Image(systemName: "chevron.right")
 				.font(.caption.weight(.semibold))
-				.rotationEffect(.degrees(expanded ? 90 : 0))
+				.rotationEffect(.degrees(isExpanded ? 90 : 0))
 			control
 			Text(name)
 				.fontWeight(.semibold)
@@ -207,18 +217,18 @@ struct GroupHeader<Control: View>: View {
 		.foregroundStyle(.secondary)
 		.contentShape(Rectangle())
 		.onTapGesture {
-			if expanded {
-				collapsed.insert(name)
+			if isExpanded {
+				expanded.remove(name)
 			} else {
-				collapsed.remove(name)
+				expanded.insert(name)
 			}
 		}
 	}
 }
 
 extension GroupHeader where Control == EmptyView {
-	init(name: String, count: Int, collapsed: Binding<Set<String>>) {
-		self.init(name: name, count: count, collapsed: collapsed) {}
+	init(name: String, count: Int, expanded: Binding<Set<String>>) {
+		self.init(name: name, count: count, expanded: expanded) {}
 	}
 }
 

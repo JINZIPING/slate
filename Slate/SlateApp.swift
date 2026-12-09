@@ -15,6 +15,10 @@ struct SlateApp: App {
 			SlateCommands()
 			UpdateCommands(updater: updater)
 		}
+		Settings {
+			SettingsView()
+				.environment(model)
+		}
 	}
 }
 

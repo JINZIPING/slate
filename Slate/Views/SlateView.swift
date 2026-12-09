@@ -13,14 +13,14 @@ struct SlateView: View {
 	@Binding var selection: Set<String>
 	@State private var addingSkills = false
 	@State private var exporting = false
-	@State private var collapsed = Set<String>()
+	@State private var expanded = Set<String>()
 
 	var body: some View {
 		List(selection: $selection) {
 			ForEach(groups) { group in
 				if let name = group.name {
-					GroupHeader(name: name, count: group.entries.count, collapsed: $collapsed)
-					if !collapsed.contains(name) {
+					GroupHeader(name: name, count: group.entries.count, expanded: $expanded)
+					if expanded.contains(name) {
 						rows(group)
 					}
 				} else {
@@ -134,7 +134,7 @@ struct AddSkillsSheet: View {
 	@State private var name: String
 	@State private var nameError: String?
 	@State private var chosen = Set<String>()
-	@State private var collapsed = Set<String>()
+	@State private var expanded = Set<String>()
 
 	init(slate: Slate) {
 		self.slate = slate
@@ -206,10 +206,10 @@ struct AddSkillsSheet: View {
 			List {
 				ForEach(StoreGroup.groups(of: candidates, in: model.paths.store)) { group in
 					if let name = group.name {
-						GroupHeader(name: name, count: group.skills.count, collapsed: $collapsed) {
+						GroupHeader(name: name, count: group.skills.count, expanded: $expanded) {
 							groupToggle(group, name: name)
 						}
-						if !collapsed.contains(name) {
+						if expanded.contains(name) {
 							rows(group)
 						}
 					} else {
@@ -220,7 +220,7 @@ struct AddSkillsSheet: View {
 			.overlay {
 				if candidates.isEmpty {
 					ContentUnavailableView {
-						Label("No Skills in the Store", systemImage: "tray")
+						Label("No Skills in the Store", systemImage: "books.vertical")
 					} description: {
 						Text("Import skills into the store, then add them to this slate.")
 					} actions: {

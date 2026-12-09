@@ -42,8 +42,9 @@ final class AppModel {
 	var pendingImport: PendingImport?
 	var importing = false
 	var pendingExport: PendingExport?
-	var settingUpBackup = false
 	var pendingBackup: PendingBackup?
+	/// backupNotice reports how a backup went, in the Settings window where backups start.
+	var backupNotice: Notice?
 	private(set) var backingUp = false
 
 	init(paths: SuitePaths = .standard) {
@@ -388,7 +389,12 @@ final class AppModel {
 		present(outcome)
 	}
 
-	/// startBackup lists the changes a backup would commit for review, or asks for the repository to push to when none is set up yet.
+	/// backupRemote returns the repository backups push to, or nil when none is set up yet.
+	func backupRemote() async -> String? {
+		await Backup.remote(of: paths.suites)
+	}
+
+	/// startBackup lists the changes a backup would commit for review.
 	func startBackup() {
 		guard !backingUp else {
 			return
@@ -399,7 +405,7 @@ final class AppModel {
 				backingUp = false
 			}
 			guard let remote = await Backup.remote(of: paths.suites) else {
-				settingUpBackup = true
+				present(Notice(title: "Backup failed", message: "No repository is connected."), to: \.backupNotice)
 				return
 			}
 			reload()
@@ -407,7 +413,7 @@ final class AppModel {
 			do throws(GitFailure) {
 				pendingBackup = PendingBackup(remote: remote, changes: try await Backup.changes(in: paths.suites, skills: skills))
 			} catch {
-				present(Notice(title: "Backup failed", message: error.message))
+				present(Notice(title: "Backup failed", message: error.message), to: \.backupNotice)
 			}
 		}
 	}
@@ -434,7 +440,7 @@ final class AppModel {
 			} catch {
 				outcome = Notice(title: "Backup failed", message: error.message)
 			}
-			present(outcome)
+			present(outcome, to: \.backupNotice)
 		}
 	}
 
@@ -442,10 +448,10 @@ final class AppModel {
 		try await Backup.connect(paths.suites, to: url)
 	}
 
-	/// present shows a notice on the next run loop turn, so it is not lost while a sheet or another alert is closing.
-	private func present(_ value: Notice) {
-		DispatchQueue.main.async {
-			self.notice = value
+	/// present shows a notice after the current update, so it is not lost while a sheet or another alert is closing.
+	private func present(_ value: Notice, to keyPath: ReferenceWritableKeyPath<AppModel, Notice?> = \.notice) {
+		Task {
+			self[keyPath: keyPath] = value
 		}
 	}
 }
