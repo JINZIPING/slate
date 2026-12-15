@@ -33,6 +33,8 @@ jobs:
         uses: pnpm/action-setup@v4
         with:
           version: 10
+          # Read the site's package.json, not the app's (which pins pnpm via packageManager).
+          package_json_file: site/package.json
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

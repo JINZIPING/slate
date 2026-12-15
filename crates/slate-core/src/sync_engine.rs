@@ -156,8 +156,7 @@ pub fn save_sync_state(path: &Path, state: &SyncStateFile) -> CoreResult<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let json =
-        serde_json::to_string_pretty(state).map_err(|e| CoreError::Config(e.to_string()))?;
+    let json = serde_json::to_string_pretty(state).map_err(|e| CoreError::Config(e.to_string()))?;
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, format!("{json}\n"))?;
     fs::rename(&tmp, path)?;
@@ -288,7 +287,13 @@ pub fn bind_project(
     let resolved_project = validate_project_dir(project_path, store_root)?;
 
     let mut state = load_sync_state(state_path)?;
-    ensure_not_bound(&state, &slate_key, &resolved_project, None, slate_name.trim())?;
+    ensure_not_bound(
+        &state,
+        &slate_key,
+        &resolved_project,
+        None,
+        slate_name.trim(),
+    )?;
 
     let project_path_str = resolved_project.to_string_lossy().into_owned();
     let binding = ProjectBinding {
@@ -494,11 +499,8 @@ fn list_installed_project_skills(project_dir: &Path) -> BTreeMap<String, String>
             continue;
         }
         let path = entry.path();
-        let is_dir_or_symlink = path.is_dir()
-            || entry
-                .file_type()
-                .map(|ft| ft.is_symlink())
-                .unwrap_or(false);
+        let is_dir_or_symlink =
+            path.is_dir() || entry.file_type().map(|ft| ft.is_symlink()).unwrap_or(false);
         if is_dir_or_symlink {
             installed.insert(name.to_lowercase(), name);
         }
@@ -881,13 +883,7 @@ pub fn summarize_projects(
                             };
                             (status, added, updated, removed, None)
                         }
-                        Err(err) => (
-                            ProjectSyncStatus::Invalid,
-                            0,
-                            0,
-                            0,
-                            Some(err.to_string()),
-                        ),
+                        Err(err) => (ProjectSyncStatus::Invalid, 0, 0, 0, Some(err.to_string())),
                     }
                 };
 
@@ -929,7 +925,11 @@ mod tests {
     fn create_project_skill_dir(project_dir: &Path, name: &str) {
         let dir = project_dir.join(".agents").join("skills").join(name);
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join(SKILL_FILE_NAME), format!("---\nname: {name}\n---\n")).unwrap();
+        fs::write(
+            dir.join(SKILL_FILE_NAME),
+            format!("---\nname: {name}\n---\n"),
+        )
+        .unwrap();
         // What the skills CLI does for claude-code: a link in its own folder.
         let claude_dir = project_dir.join(".claude").join("skills");
         fs::create_dir_all(&claude_dir).unwrap();
@@ -974,7 +974,10 @@ mod tests {
         }
 
         fn fail_when_arg_contains(&self, needle: &str) {
-            self.fail_on_substr.lock().unwrap().insert(needle.to_string());
+            self.fail_on_substr
+                .lock()
+                .unwrap()
+                .insert(needle.to_string());
         }
 
         fn clear_failures(&self) {
@@ -1016,7 +1019,8 @@ mod tests {
                     match args.first().copied() {
                         Some("add") => {
                             let store_dir = Path::new(args[1]);
-                            let skill = read_skill(store_dir, store_dir.parent().unwrap_or(store_dir));
+                            let skill =
+                                read_skill(store_dir, store_dir.parent().unwrap_or(store_dir));
                             let name = skill.declared_name.unwrap_or(skill.directory_name);
                             create_project_skill_dir(project_dir, &name);
                         }
@@ -1052,13 +1056,21 @@ mod tests {
         }
 
         let binding = bind_project(
-            &state_path, &store, "backend", &old_dir,
-            vec!["claude-code".into()], SyncMode::Managed,
+            &state_path,
+            &store,
+            "backend",
+            &old_dir,
+            vec!["claude-code".into()],
+            SyncMode::Managed,
         )
         .unwrap();
         bind_project(
-            &state_path, &store, "backend", &other_dir,
-            vec!["codex".into()], SyncMode::Managed,
+            &state_path,
+            &store,
+            "backend",
+            &other_dir,
+            vec!["codex".into()],
+            SyncMode::Managed,
         )
         .unwrap();
         let mut state = load_sync_state(&state_path).unwrap();
@@ -1131,7 +1143,14 @@ mod tests {
 
         // Empty agents rejected
         assert!(matches!(
-            bind_project(&state_path, &store, "backend", &project, vec![], SyncMode::Managed),
+            bind_project(
+                &state_path,
+                &store,
+                "backend",
+                &project,
+                vec![],
+                SyncMode::Managed
+            ),
             Err(CoreError::Validation(_))
         ));
 
@@ -1568,8 +1587,7 @@ mod tests {
 
         // Tampered abs_store_path pointing outside store_root
         let mut bad_store_plan = valid_plan;
-        bad_store_plan.added[0].abs_store_path =
-            Some(outside_skill.to_string_lossy().into_owned());
+        bad_store_plan.added[0].abs_store_path = Some(outside_skill.to_string_lossy().into_owned());
         assert!(matches!(
             execute_sync(&state_path, &store, &binding.id, &bad_store_plan, &runner),
             Err(CoreError::InvalidPath(_))

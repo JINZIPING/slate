@@ -49,9 +49,7 @@ pub fn resolve_path(path: &Path) -> PathBuf {
     if let Ok(canonical) = std::fs::canonicalize(path) {
         #[cfg(windows)]
         {
-            return PathBuf::from(strip_windows_verbatim_prefix(
-                &canonical.to_string_lossy(),
-            ));
+            return PathBuf::from(strip_windows_verbatim_prefix(&canonical.to_string_lossy()));
         }
         #[cfg(not(windows))]
         return canonical;

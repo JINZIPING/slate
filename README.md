@@ -1,93 +1,129 @@
-# Slate
+<p align="center">
+  <img src="design/app-icon.svg" width="128" height="128" alt="Slate app icon">
+</p>
 
-Slate 2.0 is a cross-platform desktop app (macOS & Windows) for managing local AI agent skills (`SKILL.md` format). Built with **Tauri 2** (Rust `slate-core` + React 19 + TypeScript + Tailwind CSS), it keeps your skills in one local store, groups them into named slates, and performs managed project-level sync via your global `skills` CLI.
+<h1 align="center">Slate</h1>
+
+<p align="center">
+  <b>All your agent skills, one slate.</b><br>
+  A desktop app for the <a href="https://github.com/vercel-labs/skills">agent skills</a> your coding agents use:
+  keep them in one place, group them into slates,<br>
+  and keep every project up to date for Claude Code, Cursor, Codex and more.
+</p>
+
+<p align="center">
+  <a href="https://github.com/JINZIPING/slate/releases/latest"><img src="https://img.shields.io/github/v/release/JINZIPING/slate?label=download&color=3b4a54" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-53646f" alt="Platform: macOS and Windows">
+  <a href="https://github.com/JINZIPING/slate/actions/workflows/tauri-ci.yml"><img src="https://github.com/JINZIPING/slate/actions/workflows/tauri-ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://slate.sharkshark-studio.xyz"><img src="https://img.shields.io/badge/website-slate.sharkshark--studio.xyz-6e808c" alt="Website"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/JINZIPING/slate?color=8a9aa5" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://slate.sharkshark-studio.xyz"><b>Website</b></a> ·
+  <a href="https://github.com/JINZIPING/slate/releases/latest"><b>Download</b></a> ·
+  <a href="#getting-started"><b>Getting started</b></a> ·
+  <a href="#faq"><b>FAQ</b></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
+    <img src="docs/images/screenshot-light.png" width="900" alt="The Slate window: a slate named backend with its skills in groups, and two linked projects with their sync status">
+  </picture>
+</p>
+
+A **skill** is a folder with a `SKILL.md` that teaches a coding agent how to do one kind of task, such as reviewing code or designing a database schema. A **slate** is a named set of skills, such as `backend` or `writing`, that you link to the projects that need it.
+
+Installing skills by hand gives every project its own copy. When you improve a skill, you have to find and update each copy yourself, and it is easy to lose track of which project has which version. Slate keeps the original of every skill in one place, shows which projects are out of date, and updates them in one step after showing you exactly what will change. Under the hood it runs the same open [`skills`](https://github.com/vercel-labs/skills) CLI you would use yourself, so nothing is locked in.
 
 ## Features
 
-- **Store & Inline Editor**: browse every skill in `~/.agents/skills-suites` in collapsible groups, inspect its full file tree, and view `SKILL.md` as rendered Markdown or edit files inline with atomic save (`Cmd/Ctrl+S`). Create, rename, or trash groups and move or trash skills; duplicate skill names are marked, and slates automatically follow renamed groups or moved skills.
-- **Import**: import skills from local folders, Git repositories (`owner/repo`, HTTPS, or SSH URLs), or pasted `npx skills add <source> [--skill <name>]` commands. Slate scans for every folder containing `SKILL.md`, strips `.git` directories, and lets you resolve conflicts (`replace` or `skip`) before copying into your chosen group.
-- **Slates & Managed Project Sync**: organize skills into named slates, bind one or more local projects, and select target agents (such as `claude-code`, `cursor`, `codex`, `windsurf`, `gemini-cli`, or custom agents). All project writes, multi-agent symlinks, and Windows Junctions are delegated to your global `skills` CLI (`skills add` / `skills remove`).
-  - **Diff Preview**: review `+ added`, `~ updated`, `- removed`, and read-only `external` skills before syncing.
-  - **Partial-Failure Idempotency**: sync snapshots are committed per skill so failed items can be retried cleanly without redoing completed ones.
-  - **Safe by Default**: Managed mode only removes skills previously synced by the slate and leaves externally installed skills untouched; an optional **Mirror** mode is available when you want to remove unlisted skills as well.
-- **Git SSH Backup**: connect a remote repository once in Settings, review changes grouped by skill (`added`, `modified`, `deleted`), and commit & push `~/.agents/skills-suites` over SSH using your existing SSH keys.
-- **CLI Environment Detection & Guided Install**: automatically detects `git`, `node`, `npm`, and the global `skills` CLI on startup (including login-shell `PATH` resolution on macOS and windowless subprocess execution on Windows), with one-click in-app install/upgrade (`npm install -g skills`) and custom path overrides in Settings.
-
-## Requirements
-
-- **OS**: macOS or Windows
-- **Node.js & `skills` CLI**: Node.js with the global `skills` CLI (`npm install -g skills`, or install directly from within the Slate UI)
-- **Git**: `git` in your `PATH` (used for Git repository imports and SSH backups)
+- **One store for every skill.** Browse your skills in collapsible groups, read `SKILL.md` rendered, or edit files right in the app. Rename and move freely; your slates follow along. Deleted skills go to the system Trash.
+- **Import from anywhere.** Add skills from a local folder (such as `~/.claude/skills`), a Git repository, or a pasted `npx skills add …` command. Slate finds every skill inside and asks before replacing anything.
+- **Slates for each kind of work.** Group skills into slates, then link each slate to the projects that need it and choose which agents each project uses.
+- **Know what is out of date.** After you edit a skill, every linked project that still has the old version shows *N to sync*.
+- **Preview, then sync.** See what will be added, updated and removed before anything is written, then sync to Claude Code, Cursor, Codex, Windsurf, Gemini CLI, GitHub Copilot, or any other agent the `skills` CLI supports.
+- **Safe by default.** Slate only removes skills it added itself, and leaves skills you installed another way alone.
+- **Back up with Git.** Push your whole skill library to a Git repository over SSH, with the changes listed skill by skill before each commit.
+- **Signed updates.** New versions are offered and installed from inside the app.
 
 ## Install
 
-Download the installer for your platform from [GitHub Releases](https://github.com/JINZIPING/slate/releases):
+Download the latest version from the [website](https://slate.sharkshark-studio.xyz) or [GitHub Releases](https://github.com/JINZIPING/slate/releases/latest). Slate is free and open source.
 
-- **macOS**: `.dmg` (Universal binary for Apple Silicon & Intel)
-- **Windows**: `.msi` or NSIS `.exe` installer
+| Platform | Download | Notes |
+|---|---|---|
+| macOS (Apple silicon or Intel) | `Slate_x.y.z_universal.dmg` | Open it and drag Slate to Applications. Signed and notarized by Apple. |
+| Windows 10/11 (64-bit) | `Slate_x.y.z_x64-setup.exe` | Run the installer. It isn't code-signed yet, so if SmartScreen stops it, choose **More info → Run anyway**. |
 
-## How it works & Data compatibility
+Linux isn't supported yet.
 
-Slate 2.0 is **100% compatible** with data created by legacy macOS Slate. All shareable assets remain in `~/.agents/skills-suites/`:
+**Requirements.** Slate installs skills through the [`skills`](https://github.com/vercel-labs/skills) CLI, so you need [Node.js](https://nodejs.org) with npm. On first launch Slate looks for the CLI (on macOS it uses the PATH from your login shell) and can run `npm install -g skills` for you. If that fails with a permissions error, install it yourself from a terminal. `git` is only needed to import from a Git repository or to use Backup.
+
+## Getting started
+
+1. **Import your skills.** Click Import and choose a folder that holds skills (for example `~/.claude/skills`), a Git repository, or paste an `npx skills add …` command. They land in your store, under a group you pick.
+2. **Make a slate.** Click **New Slate**, name it, and use **Edit Skills…** to choose its skills.
+3. **Link a project.** Click **Link Project…**, pick the project folder, and choose the agents that project uses.
+4. **Sync.** Click **Sync…** on the project, check the preview, and apply. Next time you edit a skill, the project shows *N to sync* until you sync again.
+
+## How it works
+
+Slate has no account and no database. Your skills are plain folders on disk, and your slates are one small JSON file:
 
 ```text
 ~/.agents/skills-suites/
-├── <skill>/        # a skill: a folder with a SKILL.md
-├── <group>/        # a group folder holding skills
-│   └── <skill>/
-└── slates.json     # your slates (POSIX '/' relative paths)
+├── code-review/
+│   └── SKILL.md
+├── db/                 # a group
+│   ├── postgres-schema/
+│   └── redis-patterns/
+└── slates.json         # your slates
 ```
 
-`slates.json` keeps the exact same schema:
+You can read and edit these files yourself, or keep the whole folder in Git.
 
-```json
-{
-  "slates": [
-    { "name": "backend", "skills": ["code-review", "db/postgres-schema"] }
-  ]
-}
-```
+When you sync, Slate runs `skills add` and `skills remove` in the project. Each project gets its own copy of its skills in `.agents/skills/`, linked into the folders each agent reads (such as `.claude/skills/`), exactly as if you had run the CLI by hand. Commit those folders if you want teammates to get the skills; Slate doesn't need them committed. Skills are installed per project only, never globally.
 
-Machine-local project bindings, selected target agents, and per-skill content hash snapshots are stored separately in the platform App Data directory as `sync-state.json` (outside `~/.agents/skills-suites/`), so machine-specific project paths never pollute your Git backup repository.
+Which projects you linked, and which version of each skill they last got, is stored on your machine only, outside the folder above, so a backup never contains your local paths.
 
-## Development & Build from source
+## FAQ
 
-### Prerequisites
+**Which agents does Slate support?**
+The presets are Claude Code, Cursor, Codex, Windsurf, Gemini CLI and GitHub Copilot. Under **Other…** you can enter any other agent ID the `skills` CLI supports.
 
-- Node.js 22+ and `pnpm`
-- Rust stable toolchain (`rustup`)
-- Platform Tauri 2 build prerequisites (Xcode Command Line Tools on macOS; Visual Studio C++ Build Tools & WebView2 on Windows)
+**Will syncing delete skills I installed myself?**
+No. By default a slate only removes skills it added to a project; the sync preview lists anything installed some other way as left as is. If you want a project to match the slate exactly, turn on **Mirror mode** in the sync preview. Mirror mode removes every skill in the project that isn't in this slate, including skills from another slate linked to the same project, so check the preview before you apply. Slate remembers the choice per project.
 
-### Commands
+**Does Slate collect data or need the internet?**
+Slate itself has no account and no telemetry. It goes online to check for updates when it starts, and when you import from Git, install the `skills` CLI, sync, or back up. The `skills` CLI that Slate runs sends anonymous usage telemetry of its own; see [its README](https://github.com/vercel-labs/skills#telemetry) for what it sends and how to turn it off.
+
+**How do updates work?**
+Slate checks for a new version when it starts, and you can check any time in Settings. Updates are signed and come from this repository's GitHub Releases. Only stable releases are offered; beta builds are on the [Releases](https://github.com/JINZIPING/slate/releases) page for anyone who wants to try them.
+
+**How do I back up and restore my skills?**
+In Settings, connect a Git repository with an SSH remote (`git@…`; HTTPS isn't supported). Backup only pushes, so start with an empty repository. To restore on a new machine, clone it before opening Slate:
 
 ```sh
-# Install frontend dependencies
-pnpm install
-
-# Run the desktop app in development mode
-pnpm tauri dev
-
-# Build production desktop installers (.dmg on macOS, .msi/.exe on Windows)
-pnpm tauri build
-
-# Run Rust workspace tests (slate-core + src-tauri)
-cargo test --workspace
-
-# Type-check and build the frontend bundle
-pnpm build
+git clone git@github.com:you/your-skills.git ~/.agents/skills-suites
 ```
 
-### Architecture
+**I moved or renamed a project folder.**
+The project shows *Missing folder*. Choose **Locate Folder…** from its menu and pick the new location; its sync history is kept.
 
-- `crates/slate-core/` — Pure Rust core library (zero Tauri dependency): store scanning, atomic editor, importer, slates config, sync engine, CLI environment detection, and Git backup.
-- `src-tauri/` — Thin Tauri 2 desktop host exposing IPC commands, streaming events, and native dialogs.
-- `src/` — React 19 + TypeScript + Tailwind CSS frontend.
+**How do I uninstall?**
+On macOS, delete Slate from Applications; on Windows, remove it in Settings → Apps. Your skills stay in `~/.agents/skills-suites/`, and skills already synced into projects stay there too; unlinking a project doesn't remove them. Slate's own records of linked projects are in `~/Library/Application Support/dev.slate.app/` on macOS and `%APPDATA%\dev.slate.app\` on Windows; delete that folder to remove them.
 
-## CI & Releasing
+**Where do I report a bug or ask for a feature?**
+Open an [issue](https://github.com/JINZIPING/slate/issues/new/choose).
 
-- **CI** ([`.github/workflows/tauri-ci.yml`](.github/workflows/tauri-ci.yml)): runs `pnpm build`, `cargo test --workspace`, and `cargo check --workspace` on both `macos-latest` and `windows-latest` for pushes to `main` and pull requests (changes only under `site/` are skipped).
-- **Release** ([`.github/workflows/tauri-release.yml`](.github/workflows/tauri-release.yml)): triggered on `v*` tag pushes or manual `workflow_dispatch`; checks that the tag is `vX.Y.Z` or `vX.Y.Z-beta.N` and matches the app version, builds a Universal macOS `.dmg` and a Windows NSIS `.exe` via `tauri-apps/tauri-action`, and attaches them to a draft GitHub Release. Beta tags become prereleases, which the in-app updater never offers; only stable releases reach installed copies.
-- **Site** ([`.github/workflows/site-deploy.yml`](.github/workflows/site-deploy.yml)): builds the website in `site/` (Astro) and deploys it to Cloudflare Pages (project `slate`) at [slate.sharkshark-studio.xyz](https://slate.sharkshark-studio.xyz) on pushes to `main` that touch `site/`, and again whenever a release is published, since the page bakes in the latest download links. Needs the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable.
+**I used the earlier macOS-only Slate (0.x). How do I upgrade?**
+Download the current version and install it over the old one; it won't update on its own. Your skills and slates in `~/.agents/skills-suites/` are read as they are.
+
+## Contributing
+
+Slate is built with Tauri 2: a Rust core and a React + TypeScript interface. To build it, find your way around the code, or send a pull request, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

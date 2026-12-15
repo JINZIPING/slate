@@ -94,9 +94,9 @@ impl CliRunner for SystemRunner {
             cmd.creation_flags(CREATE_NO_WINDOW);
         }
 
-        let output = cmd.output().map_err(|err| {
-            CoreError::Command(format!("Failed to launch `{program}`: {err}"))
-        })?;
+        let output = cmd
+            .output()
+            .map_err(|err| CoreError::Command(format!("Failed to launch `{program}`: {err}")))?;
 
         Ok(CommandOutput {
             status: output.status.code().unwrap_or(-1),

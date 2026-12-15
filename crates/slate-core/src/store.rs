@@ -67,12 +67,7 @@ pub struct StoreSnapshot {
 
 pub fn usable_name(raw: &str) -> Option<String> {
     let name = raw.trim();
-    if name.is_empty()
-        || name == "."
-        || name == ".."
-        || name.contains('/')
-        || name.contains('\\')
-    {
+    if name.is_empty() || name == "." || name == ".." || name.contains('/') || name.contains('\\') {
         return None;
     }
     Some(name.to_string())
@@ -130,7 +125,9 @@ pub fn read_skill(dir: &Path, store_root: &Path) -> Skill {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let display_name = declared_name.clone().unwrap_or_else(|| directory_name.clone());
+    let display_name = declared_name
+        .clone()
+        .unwrap_or_else(|| directory_name.clone());
     let is_unreadable = declared_name.is_none();
     let store_path = posix_subpath(dir, store_root).unwrap_or_else(|| directory_name.clone());
 
@@ -356,9 +353,8 @@ fn walk_file_tree(dir: &Path, root: &Path, visited: &mut HashSet<PathBuf>) -> Ve
 }
 
 pub fn create_group(store_root: &Path, raw_name: &str) -> CoreResult<String> {
-    let name = usable_folder_name(raw_name).ok_or_else(|| {
-        CoreError::Validation(format!("\"{raw_name}\" cannot be a group name."))
-    })?;
+    let name = usable_folder_name(raw_name)
+        .ok_or_else(|| CoreError::Validation(format!("\"{raw_name}\" cannot be a group name.")))?;
     fs::create_dir_all(store_root)?;
     let target = store_root.join(&name);
     if target.exists() {
@@ -371,9 +367,8 @@ pub fn create_group(store_root: &Path, raw_name: &str) -> CoreResult<String> {
 }
 
 pub fn rename_group(store_root: &Path, old_name: &str, new_raw: &str) -> CoreResult<String> {
-    let new_name = usable_folder_name(new_raw).ok_or_else(|| {
-        CoreError::Validation(format!("\"{new_raw}\" cannot be a group name."))
-    })?;
+    let new_name = usable_folder_name(new_raw)
+        .ok_or_else(|| CoreError::Validation(format!("\"{new_raw}\" cannot be a group name.")))?;
     let from = store_root.join(old_name);
     if !from.is_dir() {
         return Err(CoreError::NotFound(format!(
@@ -474,7 +469,11 @@ mod tests {
         let snap = scan_store(tmp.path());
         assert!(snap.exists);
         assert_eq!(snap.skills.len(), 3);
-        let dups: Vec<_> = snap.skills.iter().filter(|s| s.has_duplicate_name).collect();
+        let dups: Vec<_> = snap
+            .skills
+            .iter()
+            .filter(|s| s.has_duplicate_name)
+            .collect();
         assert_eq!(dups.len(), 2);
         // Root group first, then alt, db, empty-group
         let group_names: Vec<Option<&str>> =

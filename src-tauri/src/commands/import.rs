@@ -3,9 +3,7 @@ use std::path::PathBuf;
 use tauri::State;
 
 use slate_core::error::{CoreError, CoreResult};
-use slate_core::importer::{
-    self, ImportChoice, ImportPlan, ImportResult, ParsedImportInput,
-};
+use slate_core::importer::{self, ImportChoice, ImportPlan, ImportResult, ParsedImportInput};
 
 use crate::state::AppState;
 

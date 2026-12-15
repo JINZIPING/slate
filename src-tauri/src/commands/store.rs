@@ -51,10 +51,7 @@ pub fn store_move_skill(
 }
 
 #[tauri::command]
-pub fn store_trash_item(
-    state: State<'_, AppState>,
-    entry_store_path: String,
-) -> CoreResult<()> {
+pub fn store_trash_item(state: State<'_, AppState>, entry_store_path: String) -> CoreResult<()> {
     store::trash_store_entry(state.paths.store(), &entry_store_path)
 }
 

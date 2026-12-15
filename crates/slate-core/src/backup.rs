@@ -71,9 +71,8 @@ pub fn parse_ssh_remote(input: &str) -> CoreResult<String> {
         parts.len() == 2 && !text.contains(':') && parts.iter().all(|p| !p.is_empty());
 
     if is_shorthand {
-        let owner = usable_name(parts[0]).ok_or_else(|| {
-            CoreError::Validation(format!("Invalid GitHub owner in \"{text}\"."))
-        })?;
+        let owner = usable_name(parts[0])
+            .ok_or_else(|| CoreError::Validation(format!("Invalid GitHub owner in \"{text}\".")))?;
         let repo_stem = parts[1].strip_suffix(".git").unwrap_or(parts[1]);
         let repo = usable_name(repo_stem).ok_or_else(|| {
             CoreError::Validation(format!("Invalid GitHub repository name in \"{text}\"."))
@@ -384,7 +383,10 @@ pub fn backup_run(suites_dir: &Path, runner: &dyn CliRunner) -> CoreResult<bool>
         }
     }
 
-    run_git(&["-C", &dir_str, "push", "-q", "-u", "origin", "HEAD"], runner)?;
+    run_git(
+        &["-C", &dir_str, "push", "-q", "-u", "origin", "HEAD"],
+        runner,
+    )?;
     Ok(changed)
 }
 
@@ -451,8 +453,16 @@ mod tests {
 
         // Configure git user locally in TempDir and make an initial commit
         let dir_str = tmp.path().to_string_lossy().into_owned();
-        run_git(&["-C", &dir_str, "config", "user.email", "test@example.com"], &runner).unwrap();
-        run_git(&["-C", &dir_str, "config", "user.name", "Test User"], &runner).unwrap();
+        run_git(
+            &["-C", &dir_str, "config", "user.email", "test@example.com"],
+            &runner,
+        )
+        .unwrap();
+        run_git(
+            &["-C", &dir_str, "config", "user.name", "Test User"],
+            &runner,
+        )
+        .unwrap();
 
         let review_dir = tmp.path().join("code-review");
         fs::create_dir_all(&review_dir).unwrap();
@@ -528,17 +538,41 @@ mod tests {
         let remote_str = remote_tmp.path().to_string_lossy().into_owned();
         let suites_str = suites_tmp.path().to_string_lossy().into_owned();
 
-        run_git(&["-C", &remote_str, "init", "--bare", "-b", "main"], &runner).unwrap();
+        run_git(
+            &["-C", &remote_str, "init", "--bare", "-b", "main"],
+            &runner,
+        )
+        .unwrap();
         run_git(&["-C", &suites_str, "init", "-b", "main"], &runner).unwrap();
-        run_git(&["-C", &suites_str, "config", "user.email", "test@example.com"], &runner).unwrap();
-        run_git(&["-C", &suites_str, "config", "user.name", "Test User"], &runner).unwrap();
-        run_git(&["-C", &suites_str, "remote", "add", "origin", &remote_str], &runner).unwrap();
+        run_git(
+            &[
+                "-C",
+                &suites_str,
+                "config",
+                "user.email",
+                "test@example.com",
+            ],
+            &runner,
+        )
+        .unwrap();
+        run_git(
+            &["-C", &suites_str, "config", "user.name", "Test User"],
+            &runner,
+        )
+        .unwrap();
+        run_git(
+            &["-C", &suites_str, "remote", "add", "origin", &remote_str],
+            &runner,
+        )
+        .unwrap();
 
         fs::write(suites_tmp.path().join("slates.json"), "[]").unwrap();
 
         let committed = backup_run(suites_tmp.path(), &runner).unwrap();
         assert!(committed);
-        assert!(backup_changes(suites_tmp.path(), &runner).unwrap().is_empty());
+        assert!(backup_changes(suites_tmp.path(), &runner)
+            .unwrap()
+            .is_empty());
 
         // Second run with no changes does not create a new commit
         let committed_again = backup_run(suites_tmp.path(), &runner).unwrap();
@@ -552,8 +586,16 @@ mod tests {
         let dir_str = tmp.path().to_string_lossy().into_owned();
 
         run_git(&["-C", &dir_str, "init", "-b", "main"], &runner).unwrap();
-        run_git(&["-C", &dir_str, "config", "user.email", "test@example.com"], &runner).unwrap();
-        run_git(&["-C", &dir_str, "config", "user.name", "Test User"], &runner).unwrap();
+        run_git(
+            &["-C", &dir_str, "config", "user.email", "test@example.com"],
+            &runner,
+        )
+        .unwrap();
+        run_git(
+            &["-C", &dir_str, "config", "user.name", "Test User"],
+            &runner,
+        )
+        .unwrap();
 
         let skill_a = tmp.path().join("skill-a");
         fs::create_dir_all(&skill_a).unwrap();
@@ -605,9 +647,17 @@ mod tests {
         let remote_str = remote_tmp.path().to_string_lossy().into_owned();
         let suites_str = suites_tmp.path().to_string_lossy().into_owned();
 
-        run_git(&["-C", &remote_str, "init", "--bare", "-b", "main"], &runner).unwrap();
+        run_git(
+            &["-C", &remote_str, "init", "--bare", "-b", "main"],
+            &runner,
+        )
+        .unwrap();
         run_git(&["-C", &suites_str, "init", "-b", "main"], &runner).unwrap();
-        run_git(&["-C", &suites_str, "remote", "add", "origin", &remote_str], &runner).unwrap();
+        run_git(
+            &["-C", &suites_str, "remote", "add", "origin", &remote_str],
+            &runner,
+        )
+        .unwrap();
 
         // No files, no commits -> unborn HEAD; should return Ok(false) without failing push
         let committed = backup_run(suites_tmp.path(), &runner).unwrap();

@@ -81,8 +81,8 @@ pub fn save_slates(config_path: &Path, slates: &[Slate]) -> CoreResult<()> {
     let payload = SlatesFile {
         slates: slates.to_vec(),
     };
-    let json = serde_json::to_string_pretty(&payload)
-        .map_err(|e| CoreError::Config(e.to_string()))?;
+    let json =
+        serde_json::to_string_pretty(&payload).map_err(|e| CoreError::Config(e.to_string()))?;
     let tmp = config_path.with_extension("json.tmp");
     fs::write(&tmp, format!("{json}\n"))?;
     fs::rename(&tmp, config_path)?;

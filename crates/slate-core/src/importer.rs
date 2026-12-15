@@ -252,9 +252,9 @@ fn parse_skills_add_command(args: &[String]) -> CoreResult<(String, Option<Strin
     while idx < args.len() {
         let arg = args[idx].as_str();
         if arg == "--skill" || arg == "-s" {
-            let value = args.get(idx + 1).ok_or_else(|| {
-                CoreError::Validation(format!("Missing value after `{arg}`."))
-            })?;
+            let value = args
+                .get(idx + 1)
+                .ok_or_else(|| CoreError::Validation(format!("Missing value after `{arg}`.")))?;
             let trimmed = value.trim();
             if trimmed.is_empty() {
                 return Err(CoreError::Validation(format!(
@@ -357,9 +357,8 @@ fn parse_git_repo_source(raw: &str) -> CoreResult<(String, String)> {
         parts.len() == 2 && !text.contains(':') && parts.iter().all(|p| !p.is_empty());
 
     if is_shorthand {
-        let owner = usable_name(parts[0]).ok_or_else(|| {
-            CoreError::Validation(format!("Invalid GitHub owner in \"{text}\"."))
-        })?;
+        let owner = usable_name(parts[0])
+            .ok_or_else(|| CoreError::Validation(format!("Invalid GitHub owner in \"{text}\".")))?;
         let repo_raw = parts[1];
         let repo_stem = repo_raw.strip_suffix(".git").unwrap_or(repo_raw);
         let name = usable_name(repo_stem).ok_or_else(|| {
@@ -684,11 +683,7 @@ fn remove_existing_entry(path: &Path) -> CoreResult<()> {
     Ok(())
 }
 
-fn copy_dir_skipping_git(
-    src: &Path,
-    dst: &Path,
-    visited: &mut HashSet<PathBuf>,
-) -> CoreResult<()> {
+fn copy_dir_skipping_git(src: &Path, dst: &Path, visited: &mut HashSet<PathBuf>) -> CoreResult<()> {
     let resolved_src = resolve_path(src);
     if !visited.insert(resolved_src) {
         return Ok(());
@@ -802,12 +797,8 @@ pub fn plan_import_from_input(
             let guard = TempDirGuard::create("slate-import")?;
             let clone_dir = guard.path().join(&name);
             clone_git_repo(&url, &clone_dir, runner)?;
-            let mut plan = plan_import_from_dirs(
-                store_root,
-                &[clone_dir],
-                group,
-                skill_filter.as_deref(),
-            )?;
+            let mut plan =
+                plan_import_from_dirs(store_root, &[clone_dir], group, skill_filter.as_deref())?;
             if !plan.items.is_empty() {
                 let temp_root = guard.into_path();
                 plan.temp_dir = Some(temp_root.to_string_lossy().into_owned());
@@ -841,12 +832,8 @@ pub fn preview_import_from_input(
             let guard = TempDirGuard::create("slate-import")?;
             let clone_dir = guard.path().join(&name);
             clone_git_repo(&url, &clone_dir, runner)?;
-            let mut plan = plan_import_from_dirs(
-                store_root,
-                &[clone_dir],
-                group,
-                skill_filter.as_deref(),
-            )?;
+            let mut plan =
+                plan_import_from_dirs(store_root, &[clone_dir], group, skill_filter.as_deref())?;
             plan.temp_dir = None;
             Ok(plan)
         }
@@ -880,12 +867,8 @@ pub fn import_from_input(
             let guard = TempDirGuard::create("slate-import")?;
             let clone_dir = guard.path().join(&name);
             clone_git_repo(&url, &clone_dir, runner)?;
-            let plan = plan_import_from_dirs(
-                store_root,
-                &[clone_dir],
-                group,
-                skill_filter.as_deref(),
-            )?;
+            let plan =
+                plan_import_from_dirs(store_root, &[clone_dir], group, skill_filter.as_deref())?;
             execute_import(store_root, &plan, choice)
         }
     }
@@ -909,9 +892,10 @@ mod tests {
 
     #[test]
     fn parse_npx_skills_add_with_skill_filter_and_quotes() {
-        let parsed =
-            parse_import_input(r#"npx skills add vercel-labs/agent-skills --skill "code-review" -g"#)
-                .unwrap();
+        let parsed = parse_import_input(
+            r#"npx skills add vercel-labs/agent-skills --skill "code-review" -g"#,
+        )
+        .unwrap();
         assert_eq!(
             parsed.source,
             ImportSourceKind::GitRepo {
@@ -921,8 +905,7 @@ mod tests {
             }
         );
 
-        let parsed_short =
-            parse_import_input("pnpx skills add owner/repo -s my-skill").unwrap();
+        let parsed_short = parse_import_input("pnpx skills add owner/repo -s my-skill").unwrap();
         assert_eq!(
             parsed_short.source,
             ImportSourceKind::GitRepo {
@@ -994,7 +977,9 @@ mod tests {
         );
 
         assert_eq!(
-            parse_import_input("/Users/O'Brien/my-skills").unwrap().source,
+            parse_import_input("/Users/O'Brien/my-skills")
+                .unwrap()
+                .source,
             ImportSourceKind::LocalPath {
                 path: "/Users/O'Brien/my-skills".to_string(),
                 skill_filter: None,
@@ -1033,7 +1018,11 @@ mod tests {
 
         write_skill(src_tmp.path(), "alpha", "alpha-skill", "v1");
         fs::create_dir_all(src_tmp.path().join("alpha/.git/objects")).unwrap();
-        fs::write(src_tmp.path().join("alpha/.git/HEAD"), "ref: refs/heads/main").unwrap();
+        fs::write(
+            src_tmp.path().join("alpha/.git/HEAD"),
+            "ref: refs/heads/main",
+        )
+        .unwrap();
         fs::write(src_tmp.path().join("alpha/notes.txt"), "extra").unwrap();
 
         write_skill(src_tmp.path(), "beta", "beta-skill", "beta-v1");
@@ -1216,8 +1205,16 @@ mod tests {
         execute_import(store_tmp.path(), &plan, ImportChoice::Replace).unwrap();
 
         assert!(store_tmp.path().join("linked/SKILL.md").is_file());
-        assert!(store_tmp.path().join("linked/leak.txt").symlink_metadata().is_err());
-        assert!(store_tmp.path().join("linked/leak-dir").symlink_metadata().is_err());
+        assert!(store_tmp
+            .path()
+            .join("linked/leak.txt")
+            .symlink_metadata()
+            .is_err());
+        assert!(store_tmp
+            .path()
+            .join("linked/leak-dir")
+            .symlink_metadata()
+            .is_err());
     }
 
     #[cfg(unix)]
@@ -1234,7 +1231,12 @@ mod tests {
         // An external skill outside source
         write_skill(outside_tmp.path(), "external-skill", "external", "secret");
         // An existing skill inside store_root
-        write_skill(store_tmp.path(), "existing-store-skill", "existing", "keep-me");
+        write_skill(
+            store_tmp.path(),
+            "existing-store-skill",
+            "existing",
+            "keep-me",
+        );
 
         // Symlink inside source pointing outside source
         symlink(
