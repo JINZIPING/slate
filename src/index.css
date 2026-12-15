@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* Dark mode follows the `.dark` class on <html>, set by src/theme.ts from the
+   user's System / Light / Dark preference. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Slate palette, taken from the app icon's stacked slate layers.
+ *
+ * - `neutral-*` is overridden with cool, slightly blue-grey tones so every
+ *   existing neutral utility picks up the icon's colour without touching
+ *   component markup.
+ * - `accent-*` is the app's single accent (graphite slate) and replaces the
+ *   default blue. Its strong steps (500-700) shift lighter in dark mode so
+ *   primary buttons keep contrast on the dark window background.
+ *   Dark mode is class-based (`.dark` on <html>), see src/theme.ts.
+ */
+:root {
+  --slate-accent-500: #53646f;
+  --slate-accent-600: #3b4a54;
+  --slate-accent-700: #2a353c;
+}
+
+:root.dark {
+  --slate-accent-500: #8a9aa5;
+  --slate-accent-600: #53646f;
+  --slate-accent-700: #6e808c;
+}
+
+@theme {
+  --color-neutral-50: #f5f7f8;
+  --color-neutral-100: #eceff2;
+  --color-neutral-200: #dde3e7;
+  --color-neutral-300: #c9d2d8;
+  --color-neutral-400: #93a2ac;
+  --color-neutral-500: #5f707b;
+  --color-neutral-600: #4a5963;
+  --color-neutral-700: #3b4a54;
+  --color-neutral-800: #2c373e;
+  --color-neutral-900: #232d33;
+  --color-neutral-950: #1a2226;
+
+  --color-accent-50: #f1f4f6;
+  --color-accent-100: #e3e9ed;
+  --color-accent-200: #d3dce1;
+  --color-accent-300: #b4c1c9;
+  --color-accent-400: #9aaab4;
+  --color-accent-800: #2a353c;
+  --color-accent-900: #1f282d;
+  --color-accent-950: #182024;
+}
+
+@theme inline {
+  --color-accent-500: var(--slate-accent-500);
+  --color-accent-600: var(--slate-accent-600);
+  --color-accent-700: var(--slate-accent-700);
+}
+
+body {
+  margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Native-feeling chrome: no text selection or I-beam on window furniture. */
+[data-tauri-drag-region] {
+  user-select: none;
+  -webkit-user-select: none;
+}

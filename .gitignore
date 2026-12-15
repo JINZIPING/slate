@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+xcuserdata/
+build/
+DerivedData/
+target/
+node_modules/
+dist/
+.vite/
+
+wip/
