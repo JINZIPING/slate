@@ -1,0 +1,21 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Page not found · Slate" description="This page does not exist.">
+  <main class="wrap missing">
+    <h1>Page not found</h1>
+    <p>There is nothing at this address.</p>
+    <a class="btn btn-primary" href="/">Back to Slate</a>
+  </main>
+</Base>
+
+<style>
+  .missing {
+    text-align: center;
+    padding-top: 96px;
+    padding-bottom: 120px;
+  }
+  h1 { font-size: 32px; margin: 0 0 8px; }
+  p { color: var(--muted); margin: 0 0 24px; }
+</style>

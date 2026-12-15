@@ -1,0 +1,181 @@
+---
+// The Slate window, drawn in HTML so it follows light/dark mode and stays sharp at any size.
+// Labels mirror the real app (src/components/SlateView.tsx); colours come from global.css.
+// Purely decorative: hidden from assistive tech, so no landmarks inside.
+const slates = [
+  { name: "backend", count: 8, tone: "var(--tone-2)", selected: true },
+  { name: "frontend", count: 5, tone: "var(--tone-1)" },
+  { name: "writing", count: 3, tone: "var(--tone-3)" },
+];
+
+const groups = [
+  { name: "db", skills: ["postgres-schema", "redis-patterns", "sql-review"] },
+  { name: "review", skills: ["code-review", "security-review"] },
+  { name: "api", skills: ["api-design", "grpc-proto", "tdd"] },
+];
+
+const projects = [
+  { name: "order-service", path: "~/dev/order-service", agents: "claude-code · cursor", chip: "3 to sync", kind: "warn" },
+  { name: "billing-api", path: "~/dev/billing-api", agents: "claude-code · codex", chip: "Up to date", kind: "ok" },
+];
+
+const layers =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 8l9-4 9 4-9 4z"/><path d="M3 13l9 4 9-4"/><path d="M3 18l9 4 9-4"/></svg>';
+const chevron =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+---
+
+<div class="window" aria-hidden="true">
+  <div class="sidebar">
+    <div class="lights"><span></span><span></span><span></span></div>
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      Search
+    </div>
+    <div class="item">
+      <span class="tile" style="background:var(--tone-0)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 6h16v12H4z"></path><path d="M4 10h16"></path></svg></span>
+      <span class="grow">Store</span><span class="count">42</span>
+    </div>
+    <div class="section">Slates</div>
+    {slates.map((s) => (
+      <div class={s.selected ? "item selected" : "item"}>
+        <span class="tile" style={s.selected ? undefined : `background:${s.tone}`} set:html={layers} />
+        <span class="grow">{s.name}</span>
+        <span class="count">{s.count}</span>
+      </div>
+    ))}
+    <div class="item muted"><span class="tile plus">+</span>New Slate</div>
+    <div class="grow"></div>
+    <div class="foot"><span>Backup</span><span>Settings</span></div>
+  </div>
+
+  <div class="main">
+    <div class="bar">
+      <div><strong>backend</strong><span class="muted">8 skills · 2 projects</span></div>
+      <span class="b">Edit Skills…</span>
+    </div>
+    <div class="body">
+      <div class="col">
+        <div class="label pad">Skills</div>
+        <div class="card list">
+          {groups.map((g) => (
+            <div class="group">
+              <div class="ghead">
+                <span class="chev" set:html={chevron} />
+                <span class="grow">{g.name}</span>
+                <span class="muted small">{g.skills.length}</span>
+              </div>
+              {g.skills.map((k) => (
+                <div class="row">{k}</div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div class="col side">
+        <div class="label pad">Linked projects</div>
+        <div class="card list">
+          {projects.map((p) => (
+            <div class="project">
+              <div class="between"><b>{p.name}</b><span class={`chip ${p.kind}`}>{p.chip}</span></div>
+              <div class="small muted">{p.path}</div>
+              <div class="between gap"><span class="small sub">{p.agents}</span><span class="mini">Sync…</span></div>
+            </div>
+          ))}
+        </div>
+        <span class="link">Link Project…</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .window {
+    display: flex;
+    height: 560px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    text-align: left;
+    user-select: none;
+  }
+  b { font-weight: 500; }
+  .grow { flex: 1; min-width: 0; }
+  .muted { color: var(--muted); }
+  .sub { color: var(--subtle); }
+  .small { font-size: 12px; }
+
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 12px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+  }
+  .lights { display: flex; gap: 8px; padding: 2px 4px 16px; }
+  .lights span { width: 12px; height: 12px; border-radius: 6px; background: #ff5f57; }
+  .lights span:nth-child(2) { background: #febc2e; }
+  .lights span:nth-child(3) { background: #28c840; }
+  .search {
+    display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; margin-bottom: 12px;
+    border-radius: 7px; background: color-mix(in srgb, var(--subtle) 10%, transparent); color: var(--muted);
+  }
+  .item { display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 7px; }
+  .item .count { color: var(--muted); }
+  .item.selected { background: var(--selected); color: #fff; font-weight: 500; }
+  .item.selected .count { color: #d3dce1; }
+  .item.selected .tile { background: var(--selected-icon); }
+  .item.muted { color: var(--muted); }
+  .tile { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tile.plus { font-size: 16px; }
+  .section { font-size: 11px; font-weight: 600; color: var(--muted); padding: 14px 6px 6px; }
+  .foot { display: flex; justify-content: space-around; color: var(--subtle); padding: 6px; }
+
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .bar {
+    height: 52px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px; border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg-raised) 70%, transparent);
+  }
+  .bar strong { font-size: 15px; font-weight: 600; margin-right: 10px; }
+  .b { padding: 5px 12px; border-radius: 7px; background: var(--bg-raised); border: 1px solid var(--border); font-weight: 500; white-space: nowrap; }
+
+  .body { flex: 1; overflow: hidden; display: flex; gap: 22px; padding: 20px 26px; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .col.side { flex: 0 0 300px; }
+  .pad { padding-left: 12px; }
+  .list { overflow: hidden; }
+  .group + .group { border-top: 1px solid var(--line-soft); }
+  .ghead { display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-weight: 500; }
+  .chev { display: flex; color: var(--muted); transform: rotate(90deg); }
+  .row { padding: 7px 14px 7px 32px; border-top: 1px solid var(--line-soft); white-space: nowrap; }
+  .project { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+  .project:last-child { border-bottom: 0; }
+  .between { display: flex; justify-content: space-between; align-items: center; }
+  .between.gap { margin-top: 10px; }
+  .project .small.muted { margin-top: 3px; }
+  .chip { font-size: 11px; padding: 2px 7px; border-radius: 10px; }
+  .chip.warn { background: var(--warn-chip-bg); color: var(--warn-chip-fg); }
+  .chip.ok { background: var(--ok-chip-bg); color: var(--ok-fg); }
+  .mini { font-size: 12px; padding: 3px 10px; border-radius: 6px; background: var(--primary-bg); color: var(--primary-fg); font-weight: 500; }
+  .link { align-self: flex-start; padding: 4px 12px; color: var(--subtle); font-weight: 500; }
+
+  @media (max-width: 900px) {
+    .col.side { display: none; }
+  }
+  @media (max-width: 640px) {
+    .sidebar { display: none; }
+    .window { height: 440px; }
+    .body { padding: 16px; }
+    .bar { padding: 0 14px; }
+    .bar .muted { display: none; }
+  }
+</style>

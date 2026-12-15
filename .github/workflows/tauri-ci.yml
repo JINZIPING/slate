@@ -4,8 +4,13 @@ on:
   push:
     branches:
       - main
-      - feat/tauri
+    paths-ignore:
+      - 'site/**'
+      - '.github/workflows/site-deploy.yml'
   pull_request:
+    paths-ignore:
+      - 'site/**'
+      - '.github/workflows/site-deploy.yml'
 
 jobs:
   check-and-test:

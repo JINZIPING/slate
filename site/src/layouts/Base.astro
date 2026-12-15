@@ -1,0 +1,142 @@
+---
+import "../styles/global.css";
+import { repo, repoUrl, releasesUrl, getStars } from "../lib/github";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const stars = await getStars();
+// Absolute URLs need the production domain: set `site` in astro.config.mjs to turn these on.
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : null;
+const ogImage = Astro.site ? new URL("/og.png", Astro.site).href : null;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1d262b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Slate" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    {ogImage && <meta property="og:image" content={ogImage} />}
+  </head>
+  <body>
+    <nav class="nav wrap" aria-label="Primary">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />Slate</a>
+      <div class="links">
+        <a href="/#features">Features</a>
+        <a href="/#install">Install</a>
+        <a class="star" href={repoUrl} aria-label={`Star Slate on GitHub${stars ? `, ${stars} stars` : ""}`}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span>Star</span>
+          <span class="stars" data-stars hidden={!stars}>{stars || ""}</span>
+        </a>
+      </div>
+    </nav>
+
+    <slot />
+
+    <footer class="footer wrap">
+      <span class="brand small"><img src="/favicon.svg" alt="" width="20" height="20" />Slate</span>
+      <span class="muted">MIT license · <a href={repoUrl}>Source on GitHub</a> · <a href={releasesUrl}>Changelog</a></span>
+    </footer>
+
+    <script is:inline define:vars={{ repo }}>
+      // Refresh the star count in the browser (hidden while it is 0) (cached for an hour to spare the anonymous API limit).
+      (function () {
+        var el = document.querySelector("[data-stars]");
+        if (!el) return;
+        var key = "slate.stars";
+        var show = function (n) {
+          if (typeof n !== "number" || n < 1) return;
+          el.textContent = n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+          el.hidden = false;
+        };
+        try {
+          var cached = JSON.parse(sessionStorage.getItem(key) || "null");
+          if (cached && Date.now() - cached.t < 3600e3) return show(cached.n);
+        } catch (e) {}
+        fetch("https://api.github.com/repos/" + repo)
+          .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+          .then(function (info) {
+            show(info.stargazers_count);
+            try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), n: info.stargazers_count })); } catch (e) {}
+          })
+          .catch(function () {});
+      })();
+    </script>
+  </body>
+</html>
+
+<style>
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 16px;
+    text-decoration: none;
+  }
+  .brand.small { font-size: 14px; gap: 8px; }
+  .links { display: flex; align-items: center; gap: 24px; }
+  .links a { color: var(--muted); text-decoration: none; }
+  .links a:hover { color: var(--text); }
+  .links a.star {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--bg-raised);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .links a.star:hover { border-color: var(--subtle); }
+  .stars {
+    padding-left: 7px;
+    border-left: 1px solid var(--border);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .stars[hidden] { display: none; }
+
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 24px;
+    padding-bottom: 40px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .muted { color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .links a:not(.star) { display: none; }
+  }
+</style>

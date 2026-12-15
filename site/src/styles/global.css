@@ -1,0 +1,156 @@
+/*
+ * Slate palette: the same cool slate greys as the app (src/index.css) and the
+ * "Slate macOS minimal UI" design. Light by default, dark follows the OS.
+ */
+:root {
+  --bg: #f3f5f7;
+  --bg-raised: #ffffff;
+  --sidebar: linear-gradient(#f1f4f6, #e3e9ed);
+  --text: #1d262b;
+  --muted: #5a6a75;
+  --subtle: #3b4a54;
+  --line: #e1e6ea;
+  --line-soft: #eef1f3;
+  --border: #c9d2d8;
+  --border-strong: #93a2ac;
+  --chip: #eef1f3;
+  --primary-bg: #3b4a54;
+  --primary-fg: #ffffff;
+  --primary-hover: #2a353c;
+  --selected: #53646f;
+  --selected-icon: #2a353c;
+  --toggle: #53646f;
+  --warn-fg: #8a5300;
+  --warn-chip-bg: #fff1d6;
+  --warn-chip-fg: #7a4b00;
+  --ok-fg: #1f6b3a;
+  --ok-chip-bg: #e3f2e8;
+  --tone-0: #8a9aa5;
+  --tone-1: #6e808c;
+  --tone-2: #53646f;
+  --tone-3: #3b4a54;
+  --focus: #53646f;
+  --shadow: 0 30px 60px -20px rgba(29, 38, 43, 0.35), 0 12px 24px -12px rgba(29, 38, 43, 0.2);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d262b;
+    --bg-raised: #263037;
+    --sidebar: linear-gradient(#263037, #20292f);
+    --text: #e8edf0;
+    --muted: #a3b2bb;
+    --subtle: #c3cdd3;
+    --line: #2f3a41;
+    --line-soft: #2f3a41;
+    --border: #3b4a54;
+    --border-strong: #5f707b;
+    --chip: #33404a;
+    --primary-bg: #53646f;
+    --primary-fg: #ffffff;
+    --primary-hover: #6e808c;
+    --selected: #3b4a54;
+    --selected-icon: #1d262b;
+    --toggle: #8a9aa5;
+    --warn-fg: #f2c46d;
+    --warn-chip-bg: #4a3a1a;
+    --warn-chip-fg: #f2c46d;
+    --ok-fg: #7fd69a;
+    --ok-chip-bg: #1e3b29;
+    --tone-0: #53646f;
+    --tone-1: #6e808c;
+    --tone-2: #53646f;
+    --tone-3: #5f707b;
+    --focus: #9aaab4;
+    --shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6), 0 12px 24px -12px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+code,
+pre {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.86em;
+}
+
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  text-decoration: none;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  color: var(--text);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn:hover {
+  border-color: var(--subtle);
+}
+
+.btn-primary {
+  background: var(--primary-bg);
+  border-color: var(--primary-bg);
+  color: var(--primary-fg);
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.card {
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+:not(pre) > code {
+  background: var(--chip);
+  padding: 1px 5px;
+  border-radius: 4px;
+}

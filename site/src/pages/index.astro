@@ -1,0 +1,272 @@
+---
+import Base from "../layouts/Base.astro";
+import AppWindow from "../components/AppWindow.astro";
+import { repo, getRelease } from "../lib/github";
+
+const release = await getRelease();
+
+const agents = ["Claude Code", "Cursor", "Codex", "Windsurf", "Gemini CLI"];
+
+const features = [
+  {
+    title: "One store for every skill",
+    body: "Browse every SKILL.md you own in collapsible groups, read it rendered, or edit files inline. Rename and move freely; slates follow along.",
+    icon: '<path d="M4 6h16v12H4z"/><path d="M4 10h16"/>',
+  },
+  {
+    title: "Import from anywhere",
+    body: "Local folders, Git repositories, or a pasted npx skills add command. Slate finds every skill inside and asks before replacing anything.",
+    icon: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 19h14"/>',
+  },
+  {
+    title: "Slates for each kind of work",
+    body: "Group skills into named slates such as backend or writing, then bind them to the projects that need them.",
+    icon: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 13l9 4 9-4"/><path d="M3 18l9 4 9-4"/>',
+  },
+  {
+    title: "Preview, then sync",
+    body: "See what will be added, updated and removed before anything is written, then sync to every agent the project uses.",
+    icon: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>',
+  },
+  {
+    title: "Safe by default",
+    body: "Managed mode only removes skills a slate added itself and never touches skills you installed another way. Mirror mode is there when you want it.",
+    icon: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  },
+  {
+    title: "Back up with Git",
+    body: "Connect a repository once and push your skills over SSH with the keys you already use. Changes are listed skill by skill before each commit.",
+    icon: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7"/><path d="M18 11.5c0 3-3 3.5-6 4.5-2 .7-3.5 1.2-4.5 2"/>',
+  },
+];
+---
+
+<Base
+  title="Slate · Manage your AI agent skills"
+  description="Slate keeps your agent skills in one local store, groups them into slates, and syncs them into your projects. Free and open source for macOS and Windows."
+>
+  <main>
+    <header class="hero wrap">
+      <img class="hero-icon" src="/favicon.svg" alt="" width="96" height="96" />
+      <h1>All your agent skills,<br />one slate.</h1>
+      <p class="lede">
+        Slate keeps your <code>SKILL.md</code> skills in one local store, groups them into named sets called slates, and
+        syncs the right ones into each of your projects.
+      </p>
+      <div class="cta">
+        <a class="btn btn-primary" data-os="mac" href={release.macUrl}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>
+          Download for macOS
+        </a>
+        <a class="btn" data-os="windows" href={release.windowsUrl}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>
+          Download for Windows
+        </a>
+      </div>
+      <p class="meta"><span data-version>{release.version ?? "Latest release"}</span> · Free and open source · MIT license</p>
+      <div class="agents" aria-label="Supported agents">
+        <span class="label">Works with</span>
+        <ul>
+          {agents.map((a) => <li>{a}</li>)}
+          <li class="more">+ custom agents</li>
+        </ul>
+      </div>
+    </header>
+
+    <section class="shot wrap" aria-label="Slate app window">
+      <AppWindow />
+    </section>
+
+    <section id="features" class="features wrap">
+      <h2>Everything a skill library needs</h2>
+      <div class="grid">
+        {features.map((f, i) => (
+          <article class="card feature">
+            <span class="tile" style={`background:var(--tone-${(i % 3) + 1})`}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={f.icon} />
+            </span>
+            <h3>{f.title}</h3>
+            <p>{f.body}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="files wrap">
+      <div class="copy">
+        <h2>Just folders on your disk</h2>
+        <p>
+          Slate has no database and no account. Skills are ordinary folders in <code>~/.agents/skills-suites</code>, and
+          your slates are one small JSON file, so you can read them, edit them, and put them under Git yourself.
+        </p>
+        <p>
+          Writes into projects go through the open <code>skills</code> CLI (<code>skills add</code> and
+          <code>skills remove</code>), so each project ends up exactly as if you had run it by hand. Machine-specific
+          project paths are kept outside the folder, so your backup stays clean.
+        </p>
+      </div>
+      <pre class="card tree"><code><span class="dim">~/.agents/skills-suites/</span>
+├── code-review/
+│   └── SKILL.md
+├── db/
+│   ├── postgres-schema/
+│   └── redis-patterns/
+└── slates.json  <span class="dim"># your slates</span></code></pre>
+    </section>
+
+    <section id="install" class="install wrap">
+      <h2>Install</h2>
+      <div class="grid">
+        <div class="card step">
+          <h3 class="label">macOS</h3>
+          <p>Download the <code>.dmg</code>, open it and drag Slate to Applications. One universal build for Apple silicon and Intel, signed with a Developer ID and notarized by Apple.</p>
+        </div>
+        <div class="card step">
+          <h3 class="label">Windows</h3>
+          <p>Download the <code>setup.exe</code> and run it. The installer is not code-signed yet, so if SmartScreen stops it, choose <b>More info → Run anyway</b>.</p>
+        </div>
+        <div class="card step">
+          <h3 class="label">Requirements</h3>
+          <p><code>git</code> and Node.js with the <code>skills</code> CLI. Slate checks for them on first launch and can install the CLI for you. Updates then arrive inside the app.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script is:inline define:vars={{ repo }}>
+    // Refresh the download links and version from the newest stable release, and lead with the
+    // Windows button on Windows. Prereleases are skipped by releases/latest; on failure the
+    // build-time links stay.
+    (function () {
+      var mac = document.querySelector('[data-os="mac"]');
+      var win = document.querySelector('[data-os="windows"]');
+      if (!mac || !win) return;
+      if (/Windows/i.test(navigator.userAgent)) {
+        mac.classList.remove("btn-primary");
+        win.classList.add("btn-primary");
+        win.parentNode.insertBefore(win, mac);
+      }
+      fetch("https://api.github.com/repos/" + repo + "/releases/latest")
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (rel) {
+          var find = function (re) {
+            var a = (rel.assets || []).find(function (x) { return re.test(x.name); });
+            return a && a.browser_download_url;
+          };
+          var dmg = find(/\.dmg$/i);
+          var exe = find(/-setup\.exe$/i);
+          if (dmg) mac.href = dmg;
+          if (exe) win.href = exe;
+          var v = document.querySelector("[data-version]");
+          if (v && rel.tag_name) v.textContent = rel.tag_name;
+        })
+        .catch(function () {});
+    })();
+  </script>
+</Base>
+
+<style>
+  .hero {
+    text-align: center;
+    padding-top: 56px;
+    padding-bottom: 48px;
+  }
+  .hero-icon { display: block; margin: 0 auto 20px; }
+  h1 {
+    font-size: clamp(36px, 6vw, 56px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    margin: 0 0 18px;
+  }
+  .lede {
+    max-width: 600px;
+    margin: 0 auto 28px;
+    font-size: 17px;
+    color: var(--muted);
+  }
+  .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .meta { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+
+  .agents {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 28px;
+  }
+  .agents ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .agents li {
+    font-size: 13px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+  }
+  .agents li.more { color: var(--muted); background: transparent; border-style: dashed; border-color: var(--border); }
+
+  .shot { padding-bottom: 96px; }
+
+  h2 {
+    font-size: 28px;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin: 0 0 24px;
+    font-weight: 650;
+  }
+  .features { padding-bottom: 96px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature { padding: 20px; }
+  .feature h3 { font-size: 15px; font-weight: 600; margin: 14px 0 6px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tile {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .files {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: center;
+    padding-bottom: 96px;
+  }
+  .files p { color: var(--muted); margin: 0 0 12px; }
+  .tree {
+    margin: 0;
+    padding: 22px 24px;
+    font-size: 14px;
+    line-height: 1.7;
+    overflow-x: auto;
+  }
+  .tree code { font-size: inherit; }
+  .dim { color: var(--muted); }
+
+  .install { padding-bottom: 72px; }
+  .step { padding: 18px 20px; }
+  .step h3 { margin: 0; }
+  .step p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .step b { font-weight: 600; color: var(--text); }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .files { grid-template-columns: 1fr; gap: 24px; }
+  }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .hero { padding-top: 32px; }
+  }
+</style>

@@ -85,8 +85,9 @@ pnpm build
 
 ## CI & Releasing
 
-- **CI** ([`.github/workflows/tauri-ci.yml`](.github/workflows/tauri-ci.yml)): runs `pnpm build`, `cargo test --workspace`, and `cargo check --workspace` on both `macos-latest` and `windows-latest` for pushes to `main` / `feat/tauri` and pull requests.
+- **CI** ([`.github/workflows/tauri-ci.yml`](.github/workflows/tauri-ci.yml)): runs `pnpm build`, `cargo test --workspace`, and `cargo check --workspace` on both `macos-latest` and `windows-latest` for pushes to `main` and pull requests (changes only under `site/` are skipped).
 - **Release** ([`.github/workflows/tauri-release.yml`](.github/workflows/tauri-release.yml)): triggered on `v*` tag pushes or manual `workflow_dispatch`; checks that the tag is `vX.Y.Z` or `vX.Y.Z-beta.N` and matches the app version, builds a Universal macOS `.dmg` and a Windows NSIS `.exe` via `tauri-apps/tauri-action`, and attaches them to a draft GitHub Release. Beta tags become prereleases, which the in-app updater never offers; only stable releases reach installed copies.
+- **Site** ([`.github/workflows/site-deploy.yml`](.github/workflows/site-deploy.yml)): builds the website in `site/` (Astro) and deploys it to Cloudflare Pages (project `slate`) at [slate.sharkshark-studio.xyz](https://slate.sharkshark-studio.xyz) on pushes to `main` that touch `site/`, and again whenever a release is published, since the page bakes in the latest download links. Needs the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable.
 
 ## License
 
