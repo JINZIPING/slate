@@ -86,7 +86,7 @@ pnpm build
 ## CI & Releasing
 
 - **CI** ([`.github/workflows/tauri-ci.yml`](.github/workflows/tauri-ci.yml)): runs `pnpm build`, `cargo test --workspace`, and `cargo check --workspace` on both `macos-latest` and `windows-latest` for pushes to `main` / `feat/tauri` and pull requests.
-- **Release** ([`.github/workflows/tauri-release.yml`](.github/workflows/tauri-release.yml)): triggered on `v*` tag pushes or manual `workflow_dispatch`; builds Universal macOS `.dmg` and Windows `.msi` / `.exe` installers via `tauri-apps/tauri-action` and attaches them to a draft GitHub Release.
+- **Release** ([`.github/workflows/tauri-release.yml`](.github/workflows/tauri-release.yml)): triggered on `v*` tag pushes or manual `workflow_dispatch`; checks that the tag is `vX.Y.Z` or `vX.Y.Z-beta.N` and matches the app version, builds a Universal macOS `.dmg` and a Windows NSIS `.exe` via `tauri-apps/tauri-action`, and attaches them to a draft GitHub Release. Beta tags become prereleases, which the in-app updater never offers; only stable releases reach installed copies.
 
 ## License
 

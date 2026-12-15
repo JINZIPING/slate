@@ -36,6 +36,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Tags are vX.Y.Z (stable) or vX.Y.Z-beta.N (beta), and must match the version the app is
+      # built with: a mismatch ships a build that keeps offering itself as an update.
+      - name: Check release tag
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
+            echo "::error::Tag '$TAG' is not vX.Y.Z or vX.Y.Z-beta.N"
+            exit 1
+          fi
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag '$TAG' does not match version '$version' in src-tauri/tauri.conf.json"
+            exit 1
+          fi
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -104,5 +121,7 @@ jobs:
           releaseDraft: true
           # latest.json lists each platform's update package and signature for the in-app updater.
           includeUpdaterJson: true
-          prerelease: false
+          # Betas (tags with a suffix) are prereleases, which releases/latest skips, so the updater
+          # only ever offers stable releases.
+          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
           args: ${{ matrix.tauri_args }}
