@@ -3270,7 +3270,7 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "slate-app"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3285,7 +3285,7 @@ dependencies = [
 
 [[package]]
 name = "slate-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "dirs 6.0.0",
  "serde",
