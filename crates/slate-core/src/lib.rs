@@ -2,6 +2,7 @@ pub mod backup;
 pub mod cli_env;
 pub mod editor;
 pub mod error;
+pub mod global_skills;
 pub mod importer;
 pub mod paths;
 pub mod runner;

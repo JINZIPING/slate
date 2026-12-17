@@ -53,7 +53,7 @@ Slate is a Tauri 2 app: a Rust core, a thin desktop host, and a React frontend.
 
 | Path | What it is |
 |---|---|
-| `crates/slate-core/` | Pure Rust library with no Tauri dependency, and all the logic: store scanning (`store.rs`), the atomic file editor (`editor.rs`), importer (`importer.rs`), slates config (`slates.rs`), sync engine (`sync_engine.rs`), CLI detection (`cli_env.rs`), Git backup (`backup.rs`), and `runner.rs`. |
+| `crates/slate-core/` | Pure Rust library with no Tauri dependency, and all the logic: store scanning (`store.rs`), the atomic file editor (`editor.rs`), importer (`importer.rs`), slates config (`slates.rs`), sync engine (`sync_engine.rs`), unmanaged global skill discovery/migration/removal (`global_skills.rs`), CLI detection (`cli_env.rs`), Git backup (`backup.rs`), and `runner.rs`. |
 | `src-tauri/` | The desktop host: IPC commands in `src/commands/`, registered in `src/lib.rs`; plugin permissions in `capabilities/default.json`; app config and the updater in `tauri.conf.json`. |
 | `src/` | React 19 + TypeScript + Tailwind CSS. `api/client.ts` is the typed wrapper around every IPC command; screens and dialogs are in `components/`. |
 | `site/` | The website (see above). |
@@ -91,11 +91,13 @@ Everything a user would share or back up lives in `~/.agents/skills-suites/`:
 }
 ```
 
-Machine-local state (project bindings, selected agents, and per-skill content-hash snapshots) is stored as `sync-state.json` in the platform app-data directory for the identifier `dev.slate.app`, so machine-specific paths never end up in a user's Git backup. Changing the identifier would move that folder and lose every user's linked projects, so don't.
+Machine-local state (project bindings, global target agents, and per-skill content-hash snapshots) is stored as `sync-state.json` in the platform app-data directory for the identifier `dev.slate.app`, so machine-specific paths never end up in a user's Git backup. Changing the identifier would move that folder and lose every user's linked projects, so don't. `slates.json` also carries an optional top-level `global` object (`{ "skills": [...] }`) for the built-in Global slate.
 
 ### Sync
 
 Project writes, multi-agent links and Windows junctions all go through the user's global [`skills`](https://github.com/vercel-labs/skills) CLI (`skills add` / `skills remove`); Slate is a store and interface on top of it, not a replacement, and it does not touch `skills-lock.json`. The sync engine computes a plan (`+ added`, `~ updated`, `- removed`, read-only `external`), shows it for review, and records a snapshot per skill, so a partial failure can be retried without redoing the skills that already succeeded. Managed mode only removes skills the slate itself synced; Mirror mode also removes unlisted ones.
+
+Global sync (`skills add -g`) is always Managed. The CLI overwrites and deletes same-named folders in the user's home without asking, and writes `~/.agents/skills` whenever it targets more than one folder, so Slate moves anything it did not install to the Trash before an add and skips the CLI when a removal would reach a copy that isn't Slate's. `global_install_dirs` in `sync_engine.rs` lists what the CLI writes; check it against the CLI when either changes. Adding an already installed skill from the Global page installs it right away, without the sync preview.
 
 ## Pull requests
 

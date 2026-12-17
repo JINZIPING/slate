@@ -56,6 +56,10 @@ export interface Slate {
   skills: string[];
 }
 
+export interface GlobalSlate {
+  skills: string[];
+}
+
 export type ConfigState =
   | { status: "missing" }
   | { status: "loaded"; data: Slate[] }
@@ -136,6 +140,7 @@ export interface SyncActionItem {
   storePath: string | null;
   absStorePath: string | null;
   contentHash: string | null;
+  willReplace?: boolean;
 }
 
 export interface SyncPlan {
@@ -164,6 +169,76 @@ export interface SyncResult {
   outcomes: SyncStepOutcome[];
   succeeded: number;
   failed: number;
+}
+
+export interface GlobalBinding {
+  agents: string[];
+  lastSyncedAt: string | null;
+  syncedSkills: Record<string, SyncedSkillRecord>;
+}
+
+export interface GlobalSummary {
+  agents: string[];
+  lastSyncedAt: string | null;
+  syncedSkills: Record<string, SyncedSkillRecord>;
+  status: ProjectSyncStatus;
+  pendingAdded: number;
+  pendingUpdated: number;
+  pendingRemoved: number;
+  error: string | null;
+}
+
+export interface GlobalSyncPlan {
+  agents: string[];
+  added: SyncActionItem[];
+  updated: SyncActionItem[];
+  removed: string[];
+  unchanged: string[];
+  external: string[];
+}
+
+export interface GlobalSyncResult {
+  outcomes: SyncStepOutcome[];
+  succeeded: number;
+  failed: number;
+}
+
+export interface GlobalSkillLocation {
+  agent: string;
+  path: string;
+  isSymlink: boolean;
+}
+
+export interface UnmanagedGlobalSkill {
+  name: string;
+  directoryName: string;
+  declaredName: string | null;
+  description: string | null;
+  realPath: string;
+  locations: GlobalSkillLocation[];
+  isExternalSymlink: boolean;
+  existingStorePath: string | null;
+  differsFromStore: boolean;
+  isUnreadable: boolean;
+}
+
+export interface MigrateGlobalSkillItem {
+  sourcePath: string;
+  existingStorePath: string | null;
+}
+
+export interface MigratedSkillItem {
+  name: string;
+  storePath: string;
+  copied: boolean;
+  addedToGlobal: boolean;
+}
+
+export interface MigrateGlobalSkillsResult {
+  migrated: MigratedSkillItem[];
+  syncOutcomes: SyncStepOutcome[];
+  syncSucceeded: number;
+  syncFailed: number;
 }
 
 export type ImportSourceKind =
@@ -243,6 +318,12 @@ export const api = {
   slatesRemoveSkill: (name: string, skill: string) =>
     invoke<Slate>("slates_remove_skill", { name, skill }),
 
+  globalGet: () => invoke<GlobalSlate>("global_get"),
+  globalAddSkills: (skills: string[]) =>
+    invoke<GlobalSlate>("global_add_skills", { skills }),
+  globalRemoveSkill: (skill: string) =>
+    invoke<GlobalSlate>("global_remove_skill", { skill }),
+
   projectList: (slateName: string) =>
     invoke<ProjectSummary[]>("project_list", { slateName }),
   projectBind: (
@@ -278,6 +359,31 @@ export const api = {
     }),
   projectExecuteSync: (projectId: string, plan: SyncPlan) =>
     invoke<SyncResult>("project_execute_sync", { projectId, plan }),
+
+  globalSummary: () => invoke<GlobalSummary>("global_summary"),
+  globalUpdateConfig: (agents: string[]) =>
+    invoke<GlobalBinding>("global_update_config", { agents }),
+  globalPlanSync: () => invoke<GlobalSyncPlan>("global_plan_sync"),
+  globalExecuteSync: (plan: GlobalSyncPlan) =>
+    invoke<GlobalSyncResult>("global_execute_sync", { plan }),
+  globalUnmanagedList: () =>
+    invoke<UnmanagedGlobalSkill[]>("global_unmanaged_list"),
+  globalMigrateSkills: (
+    items: MigrateGlobalSkillItem[],
+    targetGroup: string | null,
+    conflictChoice: ImportChoice,
+    addToGlobal: boolean,
+    agents?: string[] | null,
+  ) =>
+    invoke<MigrateGlobalSkillsResult>("global_migrate_skills", {
+      items,
+      targetGroup,
+      conflictChoice,
+      addToGlobal,
+      agents: agents ?? null,
+    }),
+  globalRemoveUnmanaged: (realPath: string) =>
+    invoke<void>("global_remove_unmanaged", { realPath }),
 
   importParseInput: (raw: string) =>
     invoke<ParsedImportInput>("import_parse_input", { raw }),

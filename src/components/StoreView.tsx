@@ -12,6 +12,7 @@ import {
   FolderOpen,
   FolderInput,
   FolderPlus,
+  Globe,
   Loader2,
   Pencil,
   Save,
@@ -23,6 +24,7 @@ import {
   api,
   formatError,
   type FileNode,
+  type GlobalSlate,
   type Skill,
   type Slate,
   type StoreSnapshot,
@@ -35,9 +37,13 @@ interface StoreViewProps {
   store: StoreSnapshot | null;
   /** All slates, for the "Add to Slate" menu. */
   slates: Slate[];
+  /** Built-in Global slate, always shown at the top of "Add to Slate". */
+  globalSlate: GlobalSlate;
   onRefreshStore: () => Promise<void>;
   onOpenImport: () => void;
   onDirtyChange?: (dirty: boolean) => void;
+  /** Skill to select when the view opens. */
+  initialSkillPath?: string | null;
 }
 
 const LIST_WIDTH_KEY = "slate.storeListWidth";
@@ -101,9 +107,11 @@ const REVEAL_LABEL = navigator.userAgent.includes("Windows")
 export function StoreView({
   store,
   slates,
+  globalSlate,
   onRefreshStore,
   onOpenImport,
   onDirtyChange,
+  initialSkillPath = null,
 }: StoreViewProps) {
   // Left column UI state
   const [listError, setListError] = useState<string | null>(null);
@@ -131,7 +139,7 @@ export function StoreView({
 
   // Selected skill & file state
   const [selectedSkillPath, setSelectedSkillPath] = useState<string | null>(
-    null,
+    initialSkillPath,
   );
   const pendingRemapPathRef = useRef<string | null>(null);
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
@@ -702,8 +710,33 @@ export function StoreView({
   };
 
   // Checked slates already hold the skill; choosing one toggles it.
+  const toggleInGlobal = async (skill: Skill) => {
+    const inGlobal = globalSlate.skills.some(
+      (s) => s.toLowerCase() === skill.storePath.toLowerCase(),
+    );
+    setListError(null);
+    try {
+      if (inGlobal) {
+        await api.globalRemoveSkill(skill.storePath);
+      } else {
+        await api.globalAddSkills([skill.storePath]);
+      }
+      await onRefreshStore();
+      showStatus(
+        inGlobal
+          ? "Removed from Global"
+          : "Added to Global. Sync to install it.",
+      );
+    } catch (err) {
+      setListError(formatError(err));
+    }
+  };
+
   const toggleInSlate = async (skill: Skill, slate: Slate) => {
-    const inSlate = slate.skills.includes(skill.storePath);
+    const inSlate = slate.skills.some(
+      (s) => s.toLowerCase() === skill.storePath.toLowerCase(),
+    );
+    setListError(null);
     try {
       if (inSlate) {
         await api.slatesRemoveSkill(slate.name, skill.storePath);
@@ -717,24 +750,32 @@ export function StoreView({
           : `Added to ${slate.name}`,
       );
     } catch (err) {
-      showStatus(formatError(err));
+      setListError(formatError(err));
     }
   };
 
   const skillContextMenu = (skill: Skill): JumpMenuEntry[] => [
-    ...(slates.length > 0
-      ? [
-          { kind: "header" as const, key: "slates", label: "Add to Slate" },
-          ...slates.map((slate) => ({
-            kind: "item" as const,
-            key: `slate:${slate.name}`,
-            label: slate.name,
-            checked: slate.skills.includes(skill.storePath),
-            onSelect: () => void toggleInSlate(skill, slate),
-          })),
-          { kind: "separator" as const, key: "s0" },
-        ]
-      : []),
+    { kind: "header" as const, key: "slates", label: "Add to Slate" },
+    {
+      kind: "item" as const,
+      key: "builtin:global",
+      label: "Global",
+      icon: <Globe className="h-3.5 w-3.5" />,
+      checked: globalSlate.skills.some(
+        (s) => s.toLowerCase() === skill.storePath.toLowerCase(),
+      ),
+      onSelect: () => void toggleInGlobal(skill),
+    },
+    ...slates.map((slate) => ({
+      kind: "item" as const,
+      key: `slate:${slate.name}`,
+      label: slate.name,
+      checked: slate.skills.some(
+        (s) => s.toLowerCase() === skill.storePath.toLowerCase(),
+      ),
+      onSelect: () => void toggleInSlate(skill, slate),
+    })),
+    { kind: "separator" as const, key: "s0" },
     {
       kind: "item",
       key: "reveal",
@@ -888,7 +929,7 @@ export function StoreView({
               setListWidth((w) => clampListWidth(w + step));
             }
           }}
-          className="absolute inset-y-0 -right-[3px] z-10 w-1.5 cursor-col-resize outline-none transition-colors hover:bg-accent-500/30 focus-visible:bg-accent-500/40 active:bg-accent-500/40"
+          className="absolute inset-y-0 left-full -ml-px z-10 w-1.5 cursor-col-resize outline-none transition-colors hover:bg-accent-500/30 focus-visible:bg-accent-500/40 active:bg-accent-500/40"
         />
         {/* Toolbar */}
         <div
@@ -1011,6 +1052,13 @@ export function StoreView({
             >
               <X className="h-3 w-3" />
             </button>
+          </div>
+        )}
+
+        {/* Status message when no skill detail header is visible */}
+        {!selectedSkill && statusMessage && (
+          <div className="border-b border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
+            {statusMessage}
           </div>
         )}
 

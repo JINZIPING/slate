@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CloudUpload,
   Download,
   Folder,
+  Globe,
   Layers,
   Loader2,
   Pencil,
@@ -17,10 +18,12 @@ import {
   api,
   formatError,
   type EnvStatus,
+  type GlobalSlate,
   type Slate,
   type StoreSnapshot,
 } from "./api/client";
 import { BackupModal } from "./components/BackupModal";
+import { GlobalView } from "./components/GlobalView";
 import { ImportModal } from "./components/ImportModal";
 import { InstallSkillsModal } from "./components/InstallSkillsModal";
 import { useContextMenu } from "./components/JumpMenu";
@@ -29,9 +32,13 @@ import { SettingsModal } from "./components/SettingsModal";
 import { SlateView } from "./components/SlateView";
 import { StoreView } from "./components/StoreView";
 
-type NavSection = { kind: "store" } | { kind: "slate"; name: string };
+type NavSection =
+  | { kind: "store"; skillPath?: string }
+  | { kind: "global" }
+  | { kind: "slate"; name: string };
 
 type PendingAppNav =
+  | { kind: "global" }
   | { kind: "slate"; name: string }
   | { kind: "createSlate" };
 
@@ -41,6 +48,9 @@ export default function App() {
 
   const [store, setStore] = useState<StoreSnapshot | null>(null);
   const [slates, setSlates] = useState<Slate[]>([]);
+  const [globalSlate, setGlobalSlate] = useState<GlobalSlate>({ skills: [] });
+  const [configInvalid, setConfigInvalid] = useState<string | null>(null);
+  const refreshReqIdRef = useRef(0);
   const [nav, setNav] = useState<NavSection>({ kind: "store" });
   const [storeDirty, setStoreDirty] = useState(false);
   const [pendingAppNav, setPendingAppNav] = useState<PendingAppNav | null>(
@@ -68,50 +78,62 @@ export default function App() {
   const clearSlateAction = useCallback(() => setSlateAction(null), []);
 
   const refreshAll = useCallback(async (nextNav?: NavSection) => {
+    const reqId = ++refreshReqIdRef.current;
     try {
       const [envRes, storeRes, slatesRes] = await Promise.all([
         api.envCheck(),
         api.storeScan(),
         api.slatesList(),
       ]);
+      if (reqId !== refreshReqIdRef.current) return;
       setEnv(envRes);
       setStore(storeRes);
-      if (slatesRes.status === "loaded") {
-        setSlates(slatesRes.data);
-        setAppError(null);
-      } else if (slatesRes.status === "invalid") {
+      if (slatesRes.status === "invalid") {
         setSlates([]);
+        setGlobalSlate({ skills: [] });
+        setConfigInvalid(slatesRes.data);
         setAppError(`Invalid slates config: ${slatesRes.data}`);
       } else {
-        setSlates([]);
+        const globalRes = await api.globalGet();
+        if (reqId !== refreshReqIdRef.current) return;
+        setSlates(slatesRes.status === "loaded" ? slatesRes.data : []);
+        setGlobalSlate(globalRes);
+        setConfigInvalid(null);
         setAppError(null);
       }
       if (nextNav) {
         setNav(nextNav);
       }
     } catch (err) {
+      if (reqId !== refreshReqIdRef.current) return;
       setAppError(formatError(err));
     }
   }, []);
 
   const refreshStoreAndSlates = useCallback(async () => {
+    const reqId = ++refreshReqIdRef.current;
     try {
       const [storeRes, slatesRes] = await Promise.all([
         api.storeScan(),
         api.slatesList(),
       ]);
+      if (reqId !== refreshReqIdRef.current) return;
       setStore(storeRes);
-      if (slatesRes.status === "loaded") {
-        setSlates(slatesRes.data);
-        setAppError(null);
-      } else if (slatesRes.status === "invalid") {
+      if (slatesRes.status === "invalid") {
         setSlates([]);
+        setGlobalSlate({ skills: [] });
+        setConfigInvalid(slatesRes.data);
         setAppError(`Invalid slates config: ${slatesRes.data}`);
       } else {
-        setSlates([]);
+        const globalRes = await api.globalGet();
+        if (reqId !== refreshReqIdRef.current) return;
+        setSlates(slatesRes.status === "loaded" ? slatesRes.data : []);
+        setGlobalSlate(globalRes);
+        setConfigInvalid(null);
         setAppError(null);
       }
     } catch (err) {
+      if (reqId !== refreshReqIdRef.current) return;
       setAppError(formatError(err));
     }
   }, []);
@@ -141,6 +163,18 @@ export default function App() {
     }
   };
 
+  const handleOpenInStore = useCallback((skillPath: string) => {
+    setNav({ kind: "store", skillPath });
+  }, []);
+
+  const handleRequestSelectGlobal = () => {
+    if (nav.kind === "store" && storeDirty) {
+      setPendingAppNav({ kind: "global" });
+      return;
+    }
+    setNav({ kind: "global" });
+  };
+
   const handleRequestSelectSlate = (name: string) => {
     if (nav.kind === "store" && storeDirty) {
       setPendingAppNav({ kind: "slate", name });
@@ -162,7 +196,9 @@ export default function App() {
     const action = pendingAppNav;
     setPendingAppNav(null);
     setStoreDirty(false);
-    if (action.kind === "slate") {
+    if (action.kind === "global") {
+      setNav({ kind: "global" });
+    } else if (action.kind === "slate") {
       setNav({ kind: "slate", name: action.name });
     } else {
       void handleCreateSlate();
@@ -266,13 +302,33 @@ export default function App() {
             </button>
           </div>
           <div className="space-y-0.5">
+            <button
+              type="button"
+              key="builtin:global"
+              onClick={handleRequestSelectGlobal}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] ${
+                nav.kind === "global"
+                  ? "bg-accent-200/80 font-medium dark:bg-white/10"
+                  : "hover:bg-neutral-200/70 dark:hover:bg-white/5"
+              }`}
+            >
+              <Globe className="h-4 w-4 shrink-0 text-accent-600 dark:text-accent-400" />
+              <span className="flex-1 truncate">Global</span>
+              <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                {globalSlate.skills.length}
+              </span>
+            </button>
             {slates.map((slate) => {
               const active =
                 nav.kind === "slate" && nav.name === slate.name;
               return (
                 <button
                   type="button"
-                  key={slate.name}
+                  key={`slate:${slate.name}`}
                   onClick={() => handleRequestSelectSlate(slate.name)}
                   onContextMenu={contextMenu.open([
                     {
@@ -484,10 +540,34 @@ export default function App() {
             <StoreView
               store={store}
               slates={slates}
+              globalSlate={globalSlate}
               onRefreshStore={refreshStoreAndSlates}
               onOpenImport={() => setShowImport(true)}
               onDirtyChange={setStoreDirty}
+              initialSkillPath={nav.skillPath}
             />
+          ) : nav.kind === "global" ? (
+            configInvalid ? (
+              <main className="flex min-w-0 flex-1 items-center justify-center p-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                <div className="max-w-md space-y-1.5">
+                  <div className="font-medium text-neutral-800 dark:text-neutral-200">
+                    Unable to load Global slate
+                  </div>
+                  <p className="text-xs">
+                    Fix the invalid slates configuration and click Refresh.
+                  </p>
+                </div>
+              </main>
+            ) : (
+              <GlobalView
+                globalSlate={globalSlate}
+                store={store}
+                groups={namedGroups}
+                env={env}
+                onGlobalUpdated={refreshAll}
+                onOpenInStore={handleOpenInStore}
+              />
+            )
           ) : activeSlate ? (
             <SlateView
               key={activeSlate.name}
@@ -503,6 +583,7 @@ export default function App() {
               onRenamed={handleSlateRenamed}
               onDeleted={handleSlateDeleted}
               onSlateUpdated={refreshAll}
+              onOpenInStore={handleOpenInStore}
             />
           ) : (
             <main className="flex min-w-0 flex-1 items-center justify-center text-sm text-neutral-400">

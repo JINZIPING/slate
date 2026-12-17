@@ -97,6 +97,27 @@ pub fn is_same_or_inside_fs(path: &Path, ancestor: &Path) -> bool {
     resolved_path == resolved_ancestor || resolved_path.starts_with(&resolved_ancestor)
 }
 
+/// Returns `true` if `path` is a symbolic link or (on Windows) an NTFS directory junction.
+pub fn is_symlink_or_junction(path: &Path) -> bool {
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return false;
+    };
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+            && std::fs::read_link(path).is_ok()
+        {
+            return true;
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

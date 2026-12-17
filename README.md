@@ -41,10 +41,10 @@ Installing skills by hand gives every project its own copy. When you improve a s
 
 - **One store for every skill.** Browse your skills in collapsible groups, read `SKILL.md` rendered, or edit files right in the app. Rename and move freely; your slates follow along. Deleted skills go to the system Trash.
 - **Import from anywhere.** Add skills from a local folder (such as `~/.claude/skills`), a Git repository, or a pasted `npx skills add …` command. Slate finds every skill inside and asks before replacing anything.
-- **Slates for each kind of work.** Group skills into slates, then link each slate to the projects that need it and choose which agents each project uses.
+- **Slates for each kind of work.** Group skills into slates, then link each slate to the projects that need it and choose which agents each project uses. The built-in **Global** slate holds the skills you want in every project.
 - **Know what is out of date.** After you edit a skill, every linked project that still has the old version shows *N to sync*.
-- **Preview, then sync.** See what will be added, updated and removed before anything is written, then sync to Claude Code, Cursor, Codex, Windsurf, Gemini CLI, GitHub Copilot, or any other agent the `skills` CLI supports.
-- **Safe by default.** Slate only removes skills it added itself, and leaves skills you installed another way alone.
+- **Preview, then sync.** See what will be added, updated and removed before anything is written, then sync to Claude Code, Cursor, Codex, Windsurf, Antigravity, GitHub Copilot, or any other agent the `skills` CLI supports.
+- **Safe by default.** Syncing only removes skills that Slate added, and leaves skills you installed another way alone. When a global skill has to be replaced, your copy goes to the Trash.
 - **Back up with Git.** Push your whole skill library to a Git repository over SSH, with the changes listed skill by skill before each commit.
 - **Signed updates.** New versions are offered and installed from inside the app.
 
@@ -84,14 +84,16 @@ Slate has no account and no database. Your skills are plain folders on disk, and
 
 You can read and edit these files yourself, or keep the whole folder in Git.
 
-When you sync, Slate runs `skills add` and `skills remove` in the project. Each project gets its own copy of its skills in `.agents/skills/`, linked into the folders each agent reads (such as `.claude/skills/`), exactly as if you had run the CLI by hand. Commit those folders if you want teammates to get the skills; Slate doesn't need them committed. Skills are installed per project only, never globally.
+When you sync a project, Slate runs `skills add` and `skills remove` in the project. Each project gets its own copy of its skills in the folders its agents read (such as `.claude/skills/` and `.agents/skills/`), exactly as if you had run the CLI by hand. Commit those folders if you want teammates to get the skills; Slate doesn't need them committed.
+
+The built-in **Global** slate works the same way with `skills add -g`, so its skills are available in every project on your machine. If a skill with the same name is already installed, the preview marks it **Replace** and your copy goes to the Trash first. The Global page also lists skills that were installed outside Slate, so you can add them to Global, copy them to your Store, or uninstall them to the Trash.
 
 Which projects you linked, and which version of each skill they last got, is stored on your machine only, outside the folder above, so a backup never contains your local paths.
 
 ## FAQ
 
 **Which agents does Slate support?**
-The presets are Claude Code, Cursor, Codex, Windsurf, Gemini CLI and GitHub Copilot. Under **Other…** you can enter any other agent ID the `skills` CLI supports.
+The presets are Claude Code, Cursor, Codex, Windsurf, Antigravity and GitHub Copilot. Under **Other…** you can enter any other agent ID the `skills` CLI supports.
 
 **Will syncing delete skills I installed myself?**
 No. By default a slate only removes skills it added to a project; the sync preview lists anything installed some other way as left as is. If you want a project to match the slate exactly, turn on **Mirror mode** in the sync preview. Mirror mode removes every skill in the project that isn't in this slate, including skills from another slate linked to the same project, so check the preview before you apply. Slate remembers the choice per project.
@@ -113,7 +115,7 @@ git clone git@github.com:you/your-skills.git ~/.agents/skills-suites
 The project shows *Missing folder*. Choose **Locate Folder…** from its menu and pick the new location; its sync history is kept.
 
 **How do I uninstall?**
-On macOS, delete Slate from Applications; on Windows, remove it in Settings → Apps. Your skills stay in `~/.agents/skills-suites/`, and skills already synced into projects stay there too; unlinking a project doesn't remove them. Slate's own records of linked projects are in `~/Library/Application Support/dev.slate.app/` on macOS and `%APPDATA%\dev.slate.app\` on Windows; delete that folder to remove them.
+On macOS, delete Slate from Applications; on Windows, remove it in Settings → Apps. Your skills stay in `~/.agents/skills-suites/`, and skills already synced into projects or installed through Global stay where they are; unlinking a project doesn't remove them. To remove global skills, take them out of Global and sync before you uninstall. Slate's own records of linked projects are in `~/Library/Application Support/dev.slate.app/` on macOS and `%APPDATA%\dev.slate.app\` on Windows; delete that folder to remove them.
 
 **Where do I report a bug or ask for a feature?**
 Open an [issue](https://github.com/JINZIPING/slate/issues/new/choose).

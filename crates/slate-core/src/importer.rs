@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{CoreError, CoreResult};
 use crate::paths::{
-    from_posix_subpath, is_same_or_inside_fs, posix_is_same_or_inside, resolve_path,
+    from_posix_subpath, is_same_or_inside_fs, is_symlink_or_junction, posix_is_same_or_inside,
+    resolve_path,
 };
 use crate::runner::CliRunner;
 use crate::store::{
@@ -635,7 +636,10 @@ pub fn plan_import_from_dirs(
     })
 }
 
-fn validate_destination_store_path(store_root: &Path, store_path: &str) -> CoreResult<PathBuf> {
+pub(crate) fn validate_destination_store_path(
+    store_root: &Path,
+    store_path: &str,
+) -> CoreResult<PathBuf> {
     if store_path.is_empty() || store_path.starts_with('/') || store_path.starts_with('\\') {
         return Err(CoreError::InvalidPath(format!(
             "Invalid destination store path: \"{store_path}\"."
@@ -659,12 +663,10 @@ fn validate_destination_store_path(store_root: &Path, store_path: &str) -> CoreR
     Ok(dest)
 }
 
-fn remove_existing_entry(path: &Path) -> CoreResult<()> {
+pub(crate) fn remove_existing_entry(path: &Path) -> CoreResult<()> {
     let meta = path.symlink_metadata()?;
     let ft = meta.file_type();
-    if ft.is_dir() && !ft.is_symlink() {
-        fs::remove_dir_all(path)?;
-    } else if ft.is_symlink() {
+    if is_symlink_or_junction(path) {
         #[cfg(windows)]
         {
             if path.is_dir() {
@@ -677,13 +679,19 @@ fn remove_existing_entry(path: &Path) -> CoreResult<()> {
         {
             fs::remove_file(path)?;
         }
+    } else if ft.is_dir() {
+        fs::remove_dir_all(path)?;
     } else {
         fs::remove_file(path)?;
     }
     Ok(())
 }
 
-fn copy_dir_skipping_git(src: &Path, dst: &Path, visited: &mut HashSet<PathBuf>) -> CoreResult<()> {
+pub(crate) fn copy_dir_skipping_git(
+    src: &Path,
+    dst: &Path,
+    visited: &mut HashSet<PathBuf>,
+) -> CoreResult<()> {
     let resolved_src = resolve_path(src);
     if !visited.insert(resolved_src) {
         return Ok(());
@@ -695,11 +703,11 @@ fn copy_dir_skipping_git(src: &Path, dst: &Path, visited: &mut HashSet<PathBuf>)
         if name == ".git" {
             continue;
         }
-        let ft = entry.file_type()?;
-        if ft.is_symlink() {
+        let src_path = entry.path();
+        if is_symlink_or_junction(&src_path) {
             continue;
         }
-        let src_path = entry.path();
+        let ft = entry.file_type()?;
         let dst_path = dst.join(&name);
         if ft.is_dir() {
             copy_dir_skipping_git(&src_path, &dst_path, visited)?;

@@ -4,9 +4,14 @@ use std::sync::Arc;
 use tauri::State;
 
 use slate_core::error::{CoreError, CoreResult};
+use slate_core::global_skills::{
+    self, MigrateGlobalSkillItem, MigrateGlobalSkillsResult, UnmanagedGlobalSkill,
+};
+use slate_core::importer::ImportChoice;
 use slate_core::slates::{self, ConfigState, Slate};
 use slate_core::sync_engine::{
-    self, ProjectBinding, ProjectSummary, SyncMode, SyncPlan, SyncResult,
+    self, GlobalBinding, GlobalSummary, GlobalSyncPlan, GlobalSyncResult, ProjectBinding,
+    ProjectSummary, SyncMode, SyncPlan, SyncResult,
 };
 
 use crate::state::AppState;
@@ -165,4 +170,140 @@ pub async fn project_execute_sync(
     })
     .await
     .map_err(|err| CoreError::Io(format!("Sync task failed: {err}")))?
+}
+
+#[tauri::command]
+pub fn global_summary(state: State<'_, AppState>) -> CoreResult<GlobalSummary> {
+    let global_slate = slates::load_global_slate(&state.paths.config())?;
+    let sync_state = sync_engine::load_sync_state(&state.sync_state_path)?;
+    Ok(sync_engine::summarize_global(
+        &sync_state,
+        &global_slate,
+        state.paths.store(),
+    ))
+}
+
+#[tauri::command]
+pub async fn global_update_config(
+    state: State<'_, AppState>,
+    agents: Vec<String>,
+) -> CoreResult<GlobalBinding> {
+    let sync_state_path = state.sync_state_path.clone();
+    let sync_lock = Arc::clone(&state.sync_lock);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = sync_lock
+            .lock()
+            .map_err(|_| CoreError::Io("Sync state lock poisoned.".to_string()))?;
+        sync_engine::update_global_config(&sync_state_path, agents)
+    })
+    .await
+    .map_err(|err| CoreError::Io(format!("Global config update task failed: {err}")))?
+}
+
+#[tauri::command]
+pub fn global_plan_sync(state: State<'_, AppState>) -> CoreResult<GlobalSyncPlan> {
+    let global_slate = slates::load_global_slate(&state.paths.config())?;
+    let sync_state = sync_engine::load_sync_state(&state.sync_state_path)?;
+    let binding = sync_state.global.unwrap_or_default();
+    sync_engine::plan_global_sync(&binding, &global_slate, state.paths.store())
+}
+
+#[tauri::command]
+pub async fn global_execute_sync(
+    state: State<'_, AppState>,
+    plan: GlobalSyncPlan,
+) -> CoreResult<GlobalSyncResult> {
+    let sync_state_path = state.sync_state_path.clone();
+    let store_root = state.paths.store().to_path_buf();
+    let runner = state.runner.clone();
+    let sync_lock = Arc::clone(&state.sync_lock);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = sync_lock
+            .lock()
+            .map_err(|_| CoreError::Io("Sync state lock poisoned.".to_string()))?;
+        sync_engine::execute_global_sync(&sync_state_path, &store_root, &plan, &runner)
+    })
+    .await
+    .map_err(|err| CoreError::Io(format!("Global sync task failed: {err}")))?
+}
+
+#[tauri::command]
+pub fn global_unmanaged_list(state: State<'_, AppState>) -> CoreResult<Vec<UnmanagedGlobalSkill>> {
+    global_skills::scan_unmanaged_global_skills(
+        state.paths.store(),
+        &state.paths.config(),
+        &state.sync_state_path,
+    )
+}
+
+#[tauri::command]
+pub async fn global_migrate_skills(
+    state: State<'_, AppState>,
+    items: Vec<MigrateGlobalSkillItem>,
+    target_group: Option<String>,
+    conflict_choice: ImportChoice,
+    add_to_global: bool,
+    agents: Option<Vec<String>>,
+) -> CoreResult<MigrateGlobalSkillsResult> {
+    let store_root = state.paths.store().to_path_buf();
+    let config_path = state.paths.config();
+    let sync_state_path = state.sync_state_path.clone();
+    let runner = state.runner.clone();
+    let config_lock = Arc::clone(&state.config_lock);
+    let sync_lock = Arc::clone(&state.sync_lock);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let _config_guard = config_lock
+            .lock()
+            .map_err(|_| CoreError::Io("Config lock poisoned.".to_string()))?;
+        let _sync_guard = sync_lock
+            .lock()
+            .map_err(|_| CoreError::Io("Sync state lock poisoned.".to_string()))?;
+        global_skills::migrate_global_skills_for_agents(
+            &store_root,
+            &config_path,
+            &sync_state_path,
+            &items,
+            target_group.as_deref(),
+            conflict_choice,
+            add_to_global,
+            agents.as_deref(),
+            &runner,
+        )
+    })
+    .await
+    .map_err(|err| CoreError::Io(format!("Global migrate skills task failed: {err}")))?
+}
+
+#[tauri::command]
+pub async fn global_remove_unmanaged(
+    state: State<'_, AppState>,
+    real_path: String,
+) -> CoreResult<()> {
+    let store_root = state.paths.store().to_path_buf();
+    let config_path = state.paths.config();
+    let sync_state_path = state.sync_state_path.clone();
+    let runner = state.runner.clone();
+    let config_lock = Arc::clone(&state.config_lock);
+    let sync_lock = Arc::clone(&state.sync_lock);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let _config_guard = config_lock
+            .lock()
+            .map_err(|_| CoreError::Io("Config lock poisoned.".to_string()))?;
+        let _sync_guard = sync_lock
+            .lock()
+            .map_err(|_| CoreError::Io("Sync state lock poisoned.".to_string()))?;
+        global_skills::remove_unmanaged_global_skill(
+            &store_root,
+            &config_path,
+            &sync_state_path,
+            &runner,
+            &real_path,
+        )
+    })
+    .await
+    .map_err(|err| CoreError::Io(format!("Global remove unmanaged task failed: {err}")))?
 }

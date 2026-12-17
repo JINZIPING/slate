@@ -30,6 +30,7 @@ import {
 import { AgentSelector } from "./AgentSelector";
 import { EditSkillsSheet } from "./EditSkillsSheet";
 import { useContextMenu, type JumpMenuEntry } from "./JumpMenu";
+import { SkillPreviewModal } from "./SkillPreviewModal";
 import { SyncPreviewModal } from "./SyncPreviewModal";
 
 interface SlateViewProps {
@@ -42,6 +43,7 @@ interface SlateViewProps {
   onRenamed: (newName: string) => Promise<void>;
   onDeleted: () => Promise<void>;
   onSlateUpdated: () => Promise<void>;
+  onOpenInStore: (storePath: string) => void;
 }
 
 const DEFAULT_AGENTS = ["claude-code"];
@@ -59,6 +61,7 @@ export function SlateView({
   onRenamed,
   onDeleted,
   onSlateUpdated,
+  onOpenInStore,
 }: SlateViewProps) {
   // Header rename / delete state
   const [renaming, setRenaming] = useState(false);
@@ -71,6 +74,8 @@ export function SlateView({
 
   // Edit Skills sheet
   const [showEditSkills, setShowEditSkills] = useState(false);
+  const [previewSkill, setPreviewSkill] = useState<Skill | null>(null);
+  const closePreview = useCallback(() => setPreviewSkill(null), []);
   const [skillBusy, setSkillBusy] = useState<string | null>(null);
 
   // Projects state
@@ -666,6 +671,13 @@ export function SlateView({
                                     ? [
                                         {
                                           kind: "item" as const,
+                                          key: "open",
+                                          label: "Open in Store",
+                                          icon: <Folder className="h-3.5 w-3.5" />,
+                                          onSelect: () => onOpenInStore(resolved.storePath),
+                                        },
+                                        {
+                                          kind: "item" as const,
                                           key: "reveal",
                                           label: REVEAL_LABEL,
                                           icon: <FolderOpen className="h-3.5 w-3.5" />,
@@ -694,13 +706,20 @@ export function SlateView({
                                 setContextTarget(`skill:${entry}`);
                                 contextMenu.open(items)(e);
                               }}
-                              className={`group/row flex items-center gap-3 py-2 pr-3.5 pl-9 ${
+                              className={`group/row flex items-center gap-3 pr-3.5 ${
                                 contextTarget === `skill:${entry}`
                                   ? "bg-accent-100/70 dark:bg-neutral-800"
+                                  : resolved
+                                  ? "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
                                   : ""
                               }`}
                             >
-                              <div className="flex min-w-0 flex-1 items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={!resolved}
+                                onClick={() => resolved && setPreviewSkill(resolved)}
+                                className="flex min-w-0 flex-1 items-center gap-2 py-2 pl-9 text-left"
+                              >
                                 <span className="truncate text-[13px]">
                                   {resolved ? resolved.displayName : entry}
                                 </span>
@@ -716,7 +735,7 @@ export function SlateView({
                                     Unreadable SKILL.md
                                   </span>
                                 )}
-                              </div>
+                              </button>
 
                               <button
                                 type="button"
@@ -745,6 +764,17 @@ export function SlateView({
                 );
               })}
             </div>
+          )}
+
+          {slate.skills.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowEditSkills(true)}
+              className="inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-medium text-accent-700 hover:bg-neutral-200/60 dark:text-accent-300 dark:hover:bg-neutral-800"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Skills…
+            </button>
           )}
         </section>
 
@@ -863,7 +893,7 @@ export function SlateView({
                         {
                           kind: "item",
                           key: "sync",
-                          label: "Sync…",
+                          label: "Sync",
                           icon: <RefreshCw className="h-3.5 w-3.5" />,
                           disabled: syncDisabled,
                           onSelect: () => setSyncingProject(project),
@@ -1019,7 +1049,7 @@ export function SlateView({
                               project.status === "upToDate" ? secondaryButton : primaryButton
                             }`}
                           >
-                            Sync…
+                            Sync
                           </button>
                           )}
                         </div>
@@ -1081,6 +1111,14 @@ export function SlateView({
 
       {contextMenu.element}
 
+      {previewSkill && (
+        <SkillPreviewModal
+          skill={previewSkill}
+          onClose={closePreview}
+          onOpenInStore={onOpenInStore}
+        />
+      )}
+
       {showEditSkills && (
         <EditSkillsSheet
           slateName={slate.name}
@@ -1094,7 +1132,7 @@ export function SlateView({
       {/* Sync Preview Modal */}
       {syncingProject && (
         <SyncPreviewModal
-          binding={syncingProject}
+          target={{ kind: "project", binding: syncingProject }}
           onClose={() => setSyncingProject(null)}
           onSynced={() => {
             void loadProjects();

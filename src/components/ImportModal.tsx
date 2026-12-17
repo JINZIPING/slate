@@ -498,19 +498,6 @@ export function ImportModal({
                 </div>
               </div>
 
-              {/* Preview Action Bar */}
-              <div className="flex items-center justify-end">
-                <button
-                  type="button"
-                  disabled={!canPreview}
-                  onClick={() => void handlePreview()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-accent-300 bg-accent-50 px-3 py-1.5 text-xs font-medium text-accent-700 hover:bg-accent-100 disabled:opacity-40 dark:border-accent-800 dark:bg-accent-950/50 dark:text-accent-300 dark:hover:bg-accent-900/60"
-                >
-                  {previewing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  {previewing ? "Scanning..." : "Preview Import"}
-                </button>
-              </div>
-
               {/* Preview Plan Display */}
               {plan && (
                 <div className="space-y-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">
@@ -640,16 +627,22 @@ export function ImportModal({
               </button>
               <button
                 type="button"
-                disabled={!canExecute}
-                onClick={() => void handleExecute()}
+                disabled={plan ? !canExecute : !canPreview}
+                onClick={() => void (plan ? handleExecute() : handlePreview())}
                 className="inline-flex items-center gap-1.5 rounded-md bg-accent-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-700 disabled:opacity-40"
               >
-                {executing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {executing
-                  ? "Importing..."
-                  : plan
-                    ? `Import ${plan.items.length} ${plan.items.length === 1 ? "skill" : "skills"}`
-                    : "Import"}
+                {(previewing || executing) && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
+                {previewing
+                  ? "Scanning..."
+                  : executing
+                    ? "Importing..."
+                    : plan
+                      ? plan.items.length > 0
+                        ? `Import ${plan.items.length} ${plan.items.length === 1 ? "skill" : "skills"}`
+                        : "Import"
+                      : "Preview Import"}
               </button>
             </>
           )}

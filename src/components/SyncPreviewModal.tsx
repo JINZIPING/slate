@@ -15,31 +15,47 @@ import {
 import {
   api,
   formatError,
+  type GlobalSummary,
+  type GlobalSyncPlan,
+  type GlobalSyncResult,
   type ProjectSummary,
   type SyncPlan,
   type SyncResult,
   type SyncStepOutcome,
 } from "../api/client";
 
+export type SyncPreviewTarget =
+  | { kind: "project"; binding: ProjectSummary }
+  | { kind: "global"; summary: GlobalSummary };
+
 interface SyncPreviewModalProps {
-  binding: ProjectSummary;
+  target: SyncPreviewTarget;
   onClose: () => void;
   onSynced: () => void;
 }
 
 export function SyncPreviewModal({
-  binding,
+  target,
   onClose,
   onSynced,
 }: SyncPreviewModalProps) {
-  const [mirrorMode, setMirrorMode] = useState(binding.syncMode === "mirror");
-  const [plan, setPlan] = useState<SyncPlan | null>(null);
+  const isGlobal = target.kind === "global";
+  const targetStatus = isGlobal ? target.summary.status : target.binding.status;
+  const targetAgents = isGlobal ? target.summary.agents : target.binding.agents;
+  const projectId = isGlobal ? null : target.binding.id;
+
+  const [mirrorMode, setMirrorMode] = useState(
+    target.kind === "project" && target.binding.syncMode === "mirror",
+  );
+  const [plan, setPlan] = useState<SyncPlan | GlobalSyncPlan | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [loadingPlan, setLoadingPlan] = useState(true);
 
   const [executing, setExecuting] = useState(false);
   const [executeError, setExecuteError] = useState<string | null>(null);
-  const [result, setResult] = useState<SyncResult | null>(null);
+  const [result, setResult] = useState<SyncResult | GlobalSyncResult | null>(
+    null,
+  );
 
   const [showUnchanged, setShowUnchanged] = useState(false);
   const [expandedOutcomes, setExpandedOutcomes] = useState<
@@ -51,10 +67,12 @@ export function SyncPreviewModal({
       setLoadingPlan(true);
       setPlanError(null);
       try {
-        const nextPlan = await api.projectPlanSync(
-          binding.id,
-          mirror ? "mirror" : "managed",
-        );
+        const nextPlan = isGlobal
+          ? await api.globalPlanSync()
+          : await api.projectPlanSync(
+              projectId!,
+              mirror ? "mirror" : "managed",
+            );
         setPlan(nextPlan);
       } catch (err) {
         setPlan(null);
@@ -63,12 +81,12 @@ export function SyncPreviewModal({
         setLoadingPlan(false);
       }
     },
-    [binding.id],
+    [isGlobal, projectId],
   );
 
   useEffect(() => {
-    void loadPlan(mirrorMode);
-  }, [loadPlan, mirrorMode]);
+    void loadPlan(isGlobal ? false : mirrorMode);
+  }, [isGlobal, loadPlan, mirrorMode]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -83,8 +101,15 @@ export function SyncPreviewModal({
   const totalChanges = plan
     ? plan.added.length + plan.updated.length + plan.removed.length
     : 0;
+  const hasReplacingItems =
+    isGlobal &&
+    Boolean(
+      plan &&
+        (plan.added.some((item) => item.willReplace) ||
+          plan.updated.some((item) => item.willReplace)),
+    );
   const canExecute =
-    Boolean(plan) && (totalChanges > 0 || binding.status === "neverSynced");
+    Boolean(plan) && (totalChanges > 0 || targetStatus === "neverSynced");
 
   const handleExecute = async () => {
     if (!plan || !canExecute || executing) return;
@@ -93,7 +118,9 @@ export function SyncPreviewModal({
     setResult(null);
     setExpandedOutcomes({});
     try {
-      const res = await api.projectExecuteSync(binding.id, plan);
+      const res = isGlobal
+        ? await api.globalExecuteSync(plan as GlobalSyncPlan)
+        : await api.projectExecuteSync(projectId!, plan as SyncPlan);
       setResult(res);
       const autoExpand: Record<number, boolean> = {};
       res.outcomes.forEach((o, idx) => {
@@ -114,33 +141,59 @@ export function SyncPreviewModal({
     setExecuteError(null);
     setExpandedOutcomes({});
     try {
-      const freshPlan = await api.projectPlanSync(
-        binding.id,
-        mirrorMode ? "mirror" : "managed",
-      );
-      setPlan(freshPlan);
-      const nextChanges =
-        freshPlan.added.length +
-        freshPlan.updated.length +
-        freshPlan.removed.length;
-      if (nextChanges === 0) {
-        setResult({
-          projectId: binding.id,
-          outcomes: [],
-          succeeded: 0,
-          failed: 0,
+      if (isGlobal) {
+        const freshPlan = await api.globalPlanSync();
+        setPlan(freshPlan);
+        const nextChanges =
+          freshPlan.added.length +
+          freshPlan.updated.length +
+          freshPlan.removed.length;
+        if (nextChanges === 0) {
+          setResult({
+            outcomes: [],
+            succeeded: 0,
+            failed: 0,
+          });
+          onSynced();
+          return;
+        }
+        const res = await api.globalExecuteSync(freshPlan);
+        setResult(res);
+        const autoExpand: Record<number, boolean> = {};
+        res.outcomes.forEach((o, idx) => {
+          if (!o.success) autoExpand[idx] = true;
         });
+        setExpandedOutcomes(autoExpand);
         onSynced();
-        return;
+      } else {
+        const freshPlan = await api.projectPlanSync(
+          projectId!,
+          mirrorMode ? "mirror" : "managed",
+        );
+        setPlan(freshPlan);
+        const nextChanges =
+          freshPlan.added.length +
+          freshPlan.updated.length +
+          freshPlan.removed.length;
+        if (nextChanges === 0) {
+          setResult({
+            projectId: projectId!,
+            outcomes: [],
+            succeeded: 0,
+            failed: 0,
+          });
+          onSynced();
+          return;
+        }
+        const res = await api.projectExecuteSync(projectId!, freshPlan);
+        setResult(res);
+        const autoExpand: Record<number, boolean> = {};
+        res.outcomes.forEach((o, idx) => {
+          if (!o.success) autoExpand[idx] = true;
+        });
+        setExpandedOutcomes(autoExpand);
+        onSynced();
       }
-      const res = await api.projectExecuteSync(binding.id, freshPlan);
-      setResult(res);
-      const autoExpand: Record<number, boolean> = {};
-      res.outcomes.forEach((o, idx) => {
-        if (!o.success) autoExpand[idx] = true;
-      });
-      setExpandedOutcomes(autoExpand);
-      onSynced();
     } catch (err) {
       setExecuteError(formatError(err));
     } finally {
@@ -183,13 +236,21 @@ export function SyncPreviewModal({
         <header className="flex items-start justify-between gap-3 border-b border-neutral-200 px-5 py-4 dark:border-neutral-800">
           <div className="min-w-0">
             <h2 className="truncate text-[15px] font-semibold">
-              Sync {binding.projectPath.split(/[\\/]/).filter(Boolean).pop() ?? "project"}
+              {isGlobal
+                ? "Sync Global"
+                : `Sync ${target.binding.projectPath.split(/[\\/]/).filter(Boolean).pop() ?? "project"}`}
             </h2>
             <p
               className="mt-0.5 truncate text-xs text-neutral-500 dark:text-neutral-400"
-              title={binding.projectPath}
+              title={
+                isGlobal
+                  ? "User global (~/.agents/skills)"
+                  : target.binding.projectPath
+              }
             >
-              {binding.projectPath} · {binding.agents.join(", ")}
+              {isGlobal
+                ? `User global (~/.agents/skills) · ${targetAgents.join(", ")}`
+                : `${target.binding.projectPath} · ${targetAgents.join(", ")}`}
             </p>
           </div>
           <button
@@ -205,8 +266,8 @@ export function SyncPreviewModal({
 
         {/* Body */}
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          {/* Mirror mode toggle */}
-          {!result && (
+          {/* Mirror mode toggle (project sync only) */}
+          {!isGlobal && !result && (
             <label className="flex cursor-default items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5 dark:border-neutral-800 dark:bg-neutral-950/50">
               <div className="min-w-0">
                 <div className="text-xs font-medium">
@@ -384,9 +445,23 @@ export function SyncPreviewModal({
                 <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>
-                    {binding.status === "neverSynced"
-                      ? "No skills to install or remove. Click Mark synced to record this project as synced."
-                      : "Project is already up to date with this Slate. No changes needed."}
+                    {targetStatus === "neverSynced"
+                      ? isGlobal
+                        ? "No skills to install or remove. Click Mark synced to record Global as synced."
+                        : "No skills to install or remove. Click Mark synced to record this project as synced."
+                      : isGlobal
+                        ? "Global skills are already up to date. No changes needed."
+                        : "Project is already up to date with this Slate. No changes needed."}
+                  </span>
+                </div>
+              )}
+
+              {hasReplacingItems && (
+                <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span>
+                    Existing local copies of skills marked Replace will be moved
+                    to Trash before syncing.
                   </span>
                 </div>
               )}
@@ -394,10 +469,18 @@ export function SyncPreviewModal({
               {totalChanges > 0 && (
                 <ul className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 bg-white text-[13px] dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
                   {plan.added.map((item) => (
-                    <ChangeRow key={`add:${item.declaredName}`} kind="add" name={item.declaredName} />
+                    <ChangeRow
+                      key={`add:${item.declaredName}`}
+                      kind={item.willReplace ? "replace" : "add"}
+                      name={item.declaredName}
+                    />
                   ))}
                   {plan.updated.map((item) => (
-                    <ChangeRow key={`update:${item.declaredName}`} kind="update" name={item.declaredName} />
+                    <ChangeRow
+                      key={`update:${item.declaredName}`}
+                      kind={item.willReplace ? "replace" : "update"}
+                      name={item.declaredName}
+                    />
                   ))}
                   {plan.removed.map((name) => (
                     <ChangeRow key={`remove:${name}`} kind="remove" name={name} />
@@ -429,7 +512,9 @@ export function SyncPreviewModal({
                   )}
                   {plan.external.length > 0 && (
                     <p className="pl-4 leading-relaxed">
-                      Left as is, not from this Slate: {plan.external.join(", ")}
+                      {isGlobal
+                        ? `Left as is, not managed by Slate: ${plan.external.join(", ")}`
+                        : `Left as is, not from this Slate: ${plan.external.join(", ")}`}
                     </p>
                   )}
                 </div>
@@ -508,6 +593,11 @@ const CHANGE_STYLE = {
   update: {
     label: "Update",
     icon: RefreshCw,
+    tone: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+  },
+  replace: {
+    label: "Replace",
+    icon: AlertTriangle,
     tone: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
   },
   remove: {

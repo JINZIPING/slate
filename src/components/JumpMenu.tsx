@@ -290,6 +290,9 @@ interface JumpMenuProps {
   title?: string;
   entries: JumpMenuEntry[];
   buttonClassName?: string;
+  disabled?: boolean;
+  /** Render the menu with fixed positioning (safe inside overflow-hidden containers). */
+  fixed?: boolean;
 }
 
 /** A macOS-style pop-up menu that opens under its trigger button. */
@@ -299,6 +302,8 @@ export function JumpMenu({
   title,
   entries,
   buttonClassName = "",
+  disabled = false,
+  fixed = false,
 }: JumpMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -310,24 +315,31 @@ export function JumpMenu({
     if (refocus) triggerRef.current?.focus();
   }, []);
 
+  useEffect(() => {
+    if (disabled && open) setOpen(false);
+  }, [disabled, open]);
+
   return (
     <div ref={rootRef} className="relative min-w-0">
       <button
         ref={triggerRef}
         type="button"
+        disabled={disabled}
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         title={title}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!disabled) setOpen((v) => !v);
+        }}
         onKeyDown={(e) => {
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          if (!disabled && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
             e.preventDefault();
             setOpen(true);
           }
         }}
-        className={`flex min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
+        className={`flex min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-500/50 disabled:opacity-40 ${
           open
             ? "bg-neutral-200/80 dark:bg-neutral-800"
             : "hover:bg-neutral-100 dark:hover:bg-neutral-800/70"
@@ -343,10 +355,31 @@ export function JumpMenu({
           ariaLabel={ariaLabel}
           onClose={close}
           ignoreRef={rootRef}
-          className="absolute top-full left-0 mt-1"
+          className={fixed ? "fixed" : "absolute top-full left-0 mt-1"}
           onMount={(panel) => {
-            // Open leftwards when it would run off the window.
-            if (panel.getBoundingClientRect().right > window.innerWidth - 8) {
+            if (fixed && triggerRef.current) {
+              const triggerRect = triggerRef.current.getBoundingClientRect();
+              const panelRect = panel.getBoundingClientRect();
+              const margin = 8;
+              let left = triggerRect.right - panelRect.width;
+              if (left < margin) left = margin;
+              if (left + panelRect.width > window.innerWidth - margin) {
+                left = Math.max(
+                  margin,
+                  window.innerWidth - margin - panelRect.width,
+                );
+              }
+              let top = triggerRect.bottom + 4;
+              if (top + panelRect.height > window.innerHeight - margin) {
+                const above = triggerRect.top - panelRect.height - 4;
+                if (above >= margin) top = above;
+              }
+              panel.style.left = `${left}px`;
+              panel.style.top = `${top}px`;
+            } else if (
+              panel.getBoundingClientRect().right >
+              window.innerWidth - 8
+            ) {
               panel.style.left = "auto";
               panel.style.right = "0";
             }

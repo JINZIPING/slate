@@ -1,9 +1,11 @@
+use std::sync::Arc;
+
 use tauri::State;
 
 use slate_core::editor;
-use slate_core::error::CoreResult;
+use slate_core::error::{CoreError, CoreResult};
 use slate_core::paths::from_posix_subpath;
-use slate_core::slates::{self, ConfigState};
+use slate_core::slates::{self, SlatesConfigState};
 use slate_core::store::{self, FileNode, StoreSnapshot};
 
 use crate::state::AppState;
@@ -19,35 +21,53 @@ pub fn store_create_group(state: State<'_, AppState>, name: String) -> CoreResul
 }
 
 #[tauri::command]
-pub fn store_rename_group(
+pub async fn store_rename_group(
     state: State<'_, AppState>,
     old_name: String,
     new_name: String,
 ) -> CoreResult<String> {
-    let renamed = store::rename_group(state.paths.store(), &old_name, &new_name)?;
-    if let ConfigState::Loaded(current) = slates::load_slates(&state.paths.config()) {
-        let updated = slates::moving_folder(&old_name, &renamed, &current);
-        slates::save_slates(&state.paths.config(), &updated)?;
-    }
-    Ok(renamed)
+    let store_root = state.paths.store().to_path_buf();
+    let config_path = state.paths.config();
+    let config_lock = Arc::clone(&state.config_lock);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let _config_guard = config_lock
+            .lock()
+            .map_err(|_| CoreError::Io("Config lock poisoned.".to_string()))?;
+        let renamed = store::rename_group(&store_root, &old_name, &new_name)?;
+        if let SlatesConfigState::Loaded(current) = slates::load_slates_config(&config_path) {
+            let updated = slates::moving_folder_in_config(&old_name, &renamed, &current);
+            slates::save_slates_config(&config_path, &updated)?;
+        }
+        Ok(renamed)
+    })
+    .await
+    .map_err(|err| CoreError::Io(format!("Rename group task failed: {err}")))?
 }
 
 #[tauri::command]
-pub fn store_move_skill(
+pub async fn store_move_skill(
     state: State<'_, AppState>,
     skill_store_path: String,
     target_group: Option<String>,
 ) -> CoreResult<String> {
-    let new_path = store::move_skill(
-        state.paths.store(),
-        &skill_store_path,
-        target_group.as_deref(),
-    )?;
-    if let ConfigState::Loaded(current) = slates::load_slates(&state.paths.config()) {
-        let updated = slates::moving_folder(&skill_store_path, &new_path, &current);
-        slates::save_slates(&state.paths.config(), &updated)?;
-    }
-    Ok(new_path)
+    let store_root = state.paths.store().to_path_buf();
+    let config_path = state.paths.config();
+    let config_lock = Arc::clone(&state.config_lock);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let _config_guard = config_lock
+            .lock()
+            .map_err(|_| CoreError::Io("Config lock poisoned.".to_string()))?;
+        let new_path = store::move_skill(&store_root, &skill_store_path, target_group.as_deref())?;
+        if let SlatesConfigState::Loaded(current) = slates::load_slates_config(&config_path) {
+            let updated = slates::moving_folder_in_config(&skill_store_path, &new_path, &current);
+            slates::save_slates_config(&config_path, &updated)?;
+        }
+        Ok(new_path)
+    })
+    .await
+    .map_err(|err| CoreError::Io(format!("Move skill task failed: {err}")))?
 }
 
 #[tauri::command]

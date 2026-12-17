@@ -6,7 +6,7 @@ export const PRESET_AGENTS = [
   "cursor",
   "codex",
   "windsurf",
-  "gemini-cli",
+  "antigravity",
   "github-copilot",
 ] as const;
 

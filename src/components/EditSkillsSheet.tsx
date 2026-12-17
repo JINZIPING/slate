@@ -24,7 +24,7 @@ export function EditSkillsSheet({
   onSave,
 }: EditSkillsSheetProps) {
   const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(current),
+    () => new Set(current.map((p) => p.toLowerCase())),
   );
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -56,24 +56,35 @@ export function EditSkillsSheet({
       .filter((group) => group.skills.length > 0);
   }, [store, needle, searching]);
 
-  const currentSet = useMemo(() => new Set(current), [current]);
-  const storePaths = useMemo(
-    () => new Set(store?.skills.map((s) => s.storePath) ?? []),
-    [store],
+  const currentKeys = useMemo(
+    () => new Set(current.map((p) => p.toLowerCase())),
+    [current],
   );
-  const added = [...selected].filter((p) => !currentSet.has(p));
+  const storeByKey = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of store?.skills ?? []) {
+      map.set(s.storePath.toLowerCase(), s.storePath);
+    }
+    return map;
+  }, [store]);
+  const added = [...selected]
+    .filter((k) => !currentKeys.has(k))
+    .map((k) => storeByKey.get(k))
+    .filter((p): p is string => p !== undefined);
   // Entries missing from the Store can't be shown here, so they are never removed.
-  const removed = current.filter(
-    (p) => storePaths.has(p) && !selected.has(p),
-  );
+  const removed = current.filter((p) => {
+    const key = p.toLowerCase();
+    return storeByKey.has(key) && !selected.has(key);
+  });
   const dirty = added.length + removed.length > 0;
 
   const toggle = (paths: string[], on: boolean) => {
     setSelected((prev) => {
       const next = new Set(prev);
       for (const p of paths) {
-        if (on) next.add(p);
-        else next.delete(p);
+        const key = p.toLowerCase();
+        if (on) next.add(key);
+        else next.delete(key);
       }
       return next;
     });
@@ -150,7 +161,9 @@ export function EditSkillsSheet({
             groups.map((group) => {
               const open = searching || Boolean(expanded[group.key]);
               const paths = group.all.map((s) => s.storePath);
-              const picked = paths.filter((p) => selected.has(p)).length;
+              const picked = paths.filter((p) =>
+                selected.has(p.toLowerCase()),
+              ).length;
               const allPicked = picked === paths.length;
               return (
                 <div key={group.key}>
@@ -209,7 +222,7 @@ export function EditSkillsSheet({
                       >
                         <input
                           type="checkbox"
-                          checked={selected.has(skill.storePath)}
+                          checked={selected.has(skill.storePath.toLowerCase())}
                           onChange={(e) =>
                             toggle([skill.storePath], e.target.checked)
                           }

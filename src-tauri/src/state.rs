@@ -9,6 +9,7 @@ pub struct AppState {
     pub paths: SuitePaths,
     pub sync_state_path: PathBuf,
     pub runner: SystemRunner,
+    pub config_lock: Arc<Mutex<()>>,
     pub sync_lock: Arc<Mutex<()>>,
 }
 
@@ -22,6 +23,7 @@ impl AppState {
             paths,
             sync_state_path,
             runner,
+            config_lock: Arc::new(Mutex::new(())),
             sync_lock: Arc::new(Mutex::new(())),
         })
     }
