@@ -9,49 +9,39 @@ const agents = ["Claude Code", "Cursor", "Codex", "Windsurf", "Antigravity"];
 
 const features = [
   {
-    title: "One store for every skill",
-    body: "Browse every SKILL.md you own in collapsible groups, read it rendered, or edit files inline. Rename and move freely; slates follow along.",
-    icon: '<path d="M4 6h16v12H4z"/><path d="M4 10h16"/>',
-  },
-  {
     title: "Import from anywhere",
-    body: "Local folders, Git repositories, or a pasted npx skills add command. Slate finds every skill inside and asks before replacing anything.",
+    body: "A local folder, a Git repository, or a pasted npx skills add command.",
     icon: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 19h14"/>',
   },
   {
-    title: "Slates for each kind of work",
-    body: "Group skills into named slates such as backend or writing, then bind them to the projects that need them.",
+    title: "Group skills into slates",
+    body: "Link each slate to the projects that need it. The Global slate covers every project.",
     icon: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 13l9 4 9-4"/><path d="M3 18l9 4 9-4"/>',
   },
   {
-    title: "Preview, then sync",
-    body: "See what will be added, updated and removed before anything is written, then sync to every agent the project uses.",
+    title: "Edit once, sync everywhere",
+    body: "See which projects are out of date and preview every change. By default, skills you installed another way are left alone.",
     icon: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>',
   },
   {
-    title: "Safe by default",
-    body: "Managed mode only removes skills a slate added itself and never touches skills you installed another way. Mirror mode is there when you want it.",
-    icon: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
-  },
-  {
-    title: "Back up with Git",
-    body: "Connect a repository once and push your skills over SSH with the keys you already use. Changes are listed skill by skill before each commit.",
-    icon: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7"/><path d="M18 11.5c0 3-3 3.5-6 4.5-2 .7-3.5 1.2-4.5 2"/>',
+    title: "Plain files, no account",
+    body: "Skills stay as folders on your disk that you can open, edit, and back up with Git.",
+    icon: '<path d="M4 6h16v12H4z"/><path d="M4 10h16"/>',
   },
 ];
 ---
 
 <Base
   title="Slate · Manage your AI agent skills"
-  description="Slate keeps your agent skills in one local store, groups them into slates, and syncs them into your projects. Free and open source for macOS and Windows."
+  description="A free, open source app for macOS and Windows that keeps your AI agent skills in one place and syncs them into your projects."
 >
   <main>
     <header class="hero wrap">
       <img class="hero-icon" src="/favicon.svg" alt="" width="96" height="96" />
       <h1>All your agent skills,<br />one slate.</h1>
       <p class="lede">
-        Slate keeps your <code>SKILL.md</code> skills in one local store, groups them into named sets called slates, and
-        syncs the right ones into each of your projects.
+        Keep your <code>SKILL.md</code> skills in one place, group them into sets called slates, and sync each slate to the
+        projects that need it.
       </p>
       <div class="cta">
         <a class="btn btn-primary" data-os="mac" href={release.macUrl}>
@@ -63,7 +53,7 @@ const features = [
           Download for Windows
         </a>
       </div>
-      <p class="meta"><span data-version>{release.version ?? "Latest release"}</span> · Free and open source · MIT license</p>
+      <p class="meta"><span data-version>{release.version ?? "Latest release"}</span> · Free and open source</p>
       <div class="agents" aria-label="Supported agents">
         <span class="label">Works with</span>
         <ul>
@@ -78,7 +68,7 @@ const features = [
     </section>
 
     <section id="features" class="features wrap">
-      <h2>Everything a skill library needs</h2>
+      <h2>Features</h2>
       <div class="grid">
         {features.map((f, i) => (
           <article class="card feature">
@@ -92,42 +82,20 @@ const features = [
       </div>
     </section>
 
-    <section class="files wrap">
-      <div class="copy">
-        <h2>Just folders on your disk</h2>
-        <p>
-          Slate has no database and no account. Skills are ordinary folders in <code>~/.agents/skills-suites</code>, and
-          your slates are one small JSON file, so you can read them, edit them, and put them under Git yourself.
-        </p>
-        <p>
-          Writes into projects go through the open <code>skills</code> CLI (<code>skills add</code> and
-          <code>skills remove</code>), so each project ends up exactly as if you had run it by hand. Machine-specific
-          project paths are kept outside the folder, so your backup stays clean.
-        </p>
-      </div>
-      <pre class="card tree"><code><span class="dim">~/.agents/skills-suites/</span>
-├── code-review/
-│   └── SKILL.md
-├── db/
-│   ├── postgres-schema/
-│   └── redis-patterns/
-└── slates.json  <span class="dim"># your slates</span></code></pre>
-    </section>
-
     <section id="install" class="install wrap">
       <h2>Install</h2>
       <div class="grid">
         <div class="card step">
           <h3 class="label">macOS</h3>
-          <p>Download the <code>.dmg</code>, open it and drag Slate to Applications. One universal build for Apple silicon and Intel, signed with a Developer ID and notarized by Apple.</p>
+          <p>Open the <code>.dmg</code> and drag Slate to Applications. Works on Apple silicon and Intel.</p>
         </div>
         <div class="card step">
           <h3 class="label">Windows</h3>
-          <p>Download the <code>setup.exe</code> and run it. The installer is not code-signed yet, so if SmartScreen stops it, choose <b>More info → Run anyway</b>.</p>
+          <p>Run the installer. It isn’t code-signed yet, so if SmartScreen stops it, choose <b>More info → Run anyway</b>.</p>
         </div>
         <div class="card step">
-          <h3 class="label">Requirements</h3>
-          <p><code>git</code> and Node.js with the <code>skills</code> CLI. Slate checks for them on first launch and can install the CLI for you. Updates then arrive inside the app.</p>
+          <h3 class="label">You also need</h3>
+          <p><a href="https://nodejs.org">Node.js</a>. On first launch, Slate offers to install the <code>skills</code> CLI it uses. Git is only for Git imports and backup.</p>
         </div>
       </div>
     </section>
@@ -225,6 +193,7 @@ const features = [
   }
   .features { padding-bottom: 96px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .features .grid { grid-template-columns: repeat(2, 1fr); }
   .feature { padding: 20px; }
   .feature h3 { font-size: 15px; font-weight: 600; margin: 14px 0 6px; }
   .feature p { margin: 0; color: var(--muted); font-size: 14px; }
@@ -237,24 +206,6 @@ const features = [
     justify-content: center;
   }
 
-  .files {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 48px;
-    align-items: center;
-    padding-bottom: 96px;
-  }
-  .files p { color: var(--muted); margin: 0 0 12px; }
-  .tree {
-    margin: 0;
-    padding: 22px 24px;
-    font-size: 14px;
-    line-height: 1.7;
-    overflow-x: auto;
-  }
-  .tree code { font-size: inherit; }
-  .dim { color: var(--muted); }
-
   .install { padding-bottom: 72px; }
   .step { padding: 18px 20px; }
   .step h3 { margin: 0; }
@@ -263,10 +214,9 @@ const features = [
 
   @media (max-width: 900px) {
     .grid { grid-template-columns: repeat(2, 1fr); }
-    .files { grid-template-columns: 1fr; gap: 24px; }
   }
   @media (max-width: 640px) {
-    .grid { grid-template-columns: 1fr; }
+    .grid, .features .grid { grid-template-columns: 1fr; }
     .hero { padding-top: 32px; }
   }
 </style>
