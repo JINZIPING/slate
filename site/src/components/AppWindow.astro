@@ -37,6 +37,10 @@ const chevron =
       <span class="grow">Store</span><span class="count">42</span>
     </div>
     <div class="section">Slates</div>
+    <div class="item">
+      <span class="tile" style="background:var(--tone-0)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c5 5.5 5 12.5 0 18c-5-5.5-5-12.5 0-18"></path></svg></span>
+      <span class="grow">Global</span><span class="count">6</span>
+    </div>
     {slates.map((s) => (
       <div class={s.selected ? "item selected" : "item"}>
         <span class="tile" style={s.selected ? undefined : `background:${s.tone}`} set:html={layers} />
