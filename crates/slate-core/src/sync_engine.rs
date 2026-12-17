@@ -2525,15 +2525,19 @@ mod tests {
         assert_eq!(updated_names, vec!["Alpha", "Beta"]);
         create_project_skill_dir_link(&project, "Alpha");
 
-        // Delete Alpha from disk -> should move from unchanged to updated
-        fs::remove_dir_all(project.join(".agents/skills/Alpha")).unwrap();
-        let missing_on_disk_plan = plan_sync(&binding, &slate, &store, None).unwrap();
-        let updated_names: Vec<&str> = missing_on_disk_plan
-            .updated
-            .iter()
-            .map(|i| i.declared_name.as_str())
-            .collect();
-        assert_eq!(updated_names, vec!["Alpha", "Beta"]);
+        // A link whose target is gone counts as missing. Where the fixture has no links, Claude
+        // Code still has its own folder, so nothing is missing.
+        #[cfg(unix)]
+        {
+            fs::remove_dir_all(project.join(".agents/skills/Alpha")).unwrap();
+            let missing_on_disk_plan = plan_sync(&binding, &slate, &store, None).unwrap();
+            let updated_names: Vec<&str> = missing_on_disk_plan
+                .updated
+                .iter()
+                .map(|i| i.declared_name.as_str())
+                .collect();
+            assert_eq!(updated_names, vec!["Alpha", "Beta"]);
+        }
 
         // Mirror mode: marks external skill for removal, external list empty
         let mirror_plan = plan_sync(&binding, &slate, &store, Some(SyncMode::Mirror)).unwrap();
