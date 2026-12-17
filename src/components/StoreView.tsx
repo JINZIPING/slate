@@ -353,6 +353,48 @@ export function StoreView({
       });
   }, [selectedSkillPath, selectedRelPath]);
 
+  // The Store was rescanned: quietly re-read the open skill, which may have changed on disk.
+  // Anything the user does meanwhile (switching files, typing, saving) wins over the result.
+  const openFileRef = useRef({ selectedSkill, selectedRelPath, isDirty, saving });
+  openFileRef.current = { selectedSkill, selectedRelPath, isDirty, saving };
+  useEffect(() => {
+    const { selectedSkill: skill, selectedRelPath: relPath } = openFileRef.current;
+    if (!skill || !relPath) return;
+    const treeReqId = treeRequestIdRef.current;
+    const fileReqId = fileRequestIdRef.current;
+    let stale = false;
+    const superseded = () =>
+      stale ||
+      treeReqId !== treeRequestIdRef.current ||
+      fileReqId !== fileRequestIdRef.current ||
+      openFileRef.current.isDirty ||
+      openFileRef.current.saving;
+
+    void (async () => {
+      try {
+        const nodes = await api.skillFileTree(skill.storePath);
+        if (superseded()) return;
+        setFileTree(nodes);
+        if (!hasFileInTree(nodes, relPath)) {
+          setSelectedRelPath(
+            hasFileInTree(nodes, "SKILL.md") ? "SKILL.md" : findFirstFile(nodes),
+          );
+          return;
+        }
+        const text = await api.skillReadFile(skill.storePath, relPath);
+        if (superseded()) return;
+        setFileContent(text);
+        setDraftContent(text);
+        setFileError(null);
+      } catch {
+        // Keep what is shown; opening the file again reports the error.
+      }
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [store]);
+
   // Cleanup request IDs on unmount
   useEffect(() => {
     return () => {

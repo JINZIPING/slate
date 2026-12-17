@@ -14,6 +14,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   api,
   formatError,
@@ -51,6 +52,7 @@ export default function App() {
   const [globalSlate, setGlobalSlate] = useState<GlobalSlate>({ skills: [] });
   const [configInvalid, setConfigInvalid] = useState<string | null>(null);
   const refreshReqIdRef = useRef(0);
+  const refreshesInFlightRef = useRef(0);
   const [nav, setNav] = useState<NavSection>({ kind: "store" });
   const [storeDirty, setStoreDirty] = useState(false);
   const [pendingAppNav, setPendingAppNav] = useState<PendingAppNav | null>(
@@ -79,6 +81,7 @@ export default function App() {
 
   const refreshAll = useCallback(async (nextNav?: NavSection) => {
     const reqId = ++refreshReqIdRef.current;
+    refreshesInFlightRef.current += 1;
     try {
       const [envRes, storeRes, slatesRes] = await Promise.all([
         api.envCheck(),
@@ -107,11 +110,14 @@ export default function App() {
     } catch (err) {
       if (reqId !== refreshReqIdRef.current) return;
       setAppError(formatError(err));
+    } finally {
+      refreshesInFlightRef.current -= 1;
     }
   }, []);
 
   const refreshStoreAndSlates = useCallback(async () => {
     const reqId = ++refreshReqIdRef.current;
+    refreshesInFlightRef.current += 1;
     try {
       const [storeRes, slatesRes] = await Promise.all([
         api.storeScan(),
@@ -135,6 +141,8 @@ export default function App() {
     } catch (err) {
       if (reqId !== refreshReqIdRef.current) return;
       setAppError(formatError(err));
+    } finally {
+      refreshesInFlightRef.current -= 1;
     }
   }, []);
 
@@ -147,6 +155,24 @@ export default function App() {
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
+
+  // Pick up skills changed by other programs when the user comes back to the window.
+  // Skipped while a file has unsaved edits, and while a refresh is already running so
+  // its result (env, navigation) is not discarded as outdated.
+  const storeDirtyRef = useRef(storeDirty);
+  storeDirtyRef.current = storeDirty;
+  useEffect(() => {
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    const unlisten = getCurrentWindow().onFocusChanged(({ payload: focused }) => {
+      if (!focused || storeDirtyRef.current || refreshesInFlightRef.current > 0) {
+        return;
+      }
+      void refreshStoreAndSlates();
+    });
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, [refreshStoreAndSlates]);
 
   useEffect(() => {
     if (!storeDirty) {
