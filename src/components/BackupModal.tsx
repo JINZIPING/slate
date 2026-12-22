@@ -14,6 +14,7 @@ import {
   type BackupChange,
   type BackupStatus,
 } from "../api/client";
+import { BackupChangeRow } from "./BackupChangeRow";
 
 interface BackupModalProps {
   onClose: () => void;
@@ -107,29 +108,6 @@ export function BackupModal({ onClose, onOpenSettings }: BackupModalProps) {
     }
   };
 
-  const renderBadge = (kind: BackupChange["kind"]) => {
-    switch (kind) {
-      case "added":
-        return (
-          <span className="inline-flex w-16 justify-center rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
-            Added
-          </span>
-        );
-      case "modified":
-        return (
-          <span className="inline-flex w-16 justify-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
-            Modified
-          </span>
-        );
-      case "deleted":
-        return (
-          <span className="inline-flex w-16 justify-center rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-red-800 dark:bg-red-950/70 dark:text-red-300">
-            Deleted
-          </span>
-        );
-    }
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -138,7 +116,7 @@ export function BackupModal({ onClose, onOpenSettings }: BackupModalProps) {
       }}
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl dark:border-neutral-800 dark:bg-neutral-900"
+        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl dark:border-neutral-800 dark:bg-neutral-900"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -269,17 +247,12 @@ export function BackupModal({ onClose, onOpenSettings }: BackupModalProps) {
                   <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
                     Pending Changes ({changes.length})
                   </div>
-                  <div className="max-h-64 divide-y divide-neutral-200 overflow-y-auto rounded-lg border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+                  <div className="divide-y divide-neutral-200 overflow-hidden rounded-lg border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
                     {changes.map((change, idx) => (
-                      <div
+                      <BackupChangeRow
                         key={`${change.kind}-${change.path}-${idx}`}
-                        className="flex items-center gap-2.5 bg-white px-3 py-2 text-xs dark:bg-neutral-900"
-                      >
-                        {renderBadge(change.kind)}
-                        <span className="min-w-0 flex-1 truncate font-mono text-neutral-800 dark:text-neutral-200">
-                          {change.path}
-                        </span>
-                      </div>
+                        change={change}
+                      />
                     ))}
                   </div>
                 </div>

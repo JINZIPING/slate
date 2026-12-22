@@ -281,6 +281,22 @@ export interface BackupChange {
   path: string;
 }
 
+export interface DiffLine {
+  kind: "hunk" | "context" | "added" | "deleted" | "note";
+  oldLine: number | null;
+  newLine: number | null;
+  text: string;
+}
+
+export interface BackupFileDiff {
+  kind: BackupChangeKind;
+  path: string;
+  added: number;
+  deleted: number;
+  lines: DiffLine[];
+  omitted: "binary" | "tooLarge" | null;
+}
+
 export interface BackupStatus {
   connected: boolean;
   remoteUrl: string | null;
@@ -429,5 +445,7 @@ export const api = {
   backupConnect: (remote: string) =>
     invoke<string>("backup_connect", { remote }),
   backupChanges: () => invoke<BackupChange[]>("backup_changes"),
+  backupDiff: (path: string) =>
+    invoke<BackupFileDiff[]>("backup_diff", { path }),
   backupRun: () => invoke<boolean>("backup_run"),
 };

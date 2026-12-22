@@ -1,6 +1,6 @@
 use tauri::State;
 
-use slate_core::backup::{self, BackupChange, BackupStatus};
+use slate_core::backup::{self, BackupChange, BackupFileDiff, BackupStatus};
 use slate_core::error::{CoreError, CoreResult};
 
 use crate::state::AppState;
@@ -35,6 +35,19 @@ pub async fn backup_changes(state: State<'_, AppState>) -> CoreResult<Vec<Backup
     tauri::async_runtime::spawn_blocking(move || backup::backup_changes(&suites_dir, &runner))
         .await
         .map_err(|err| CoreError::Io(format!("Backup changes task failed: {err}")))?
+}
+
+#[tauri::command]
+pub async fn backup_diff(
+    state: State<'_, AppState>,
+    path: String,
+) -> CoreResult<Vec<BackupFileDiff>> {
+    let suites_dir = state.paths.suites.clone();
+    let runner = state.runner.clone();
+
+    tauri::async_runtime::spawn_blocking(move || backup::backup_diff(&suites_dir, &path, &runner))
+        .await
+        .map_err(|err| CoreError::Io(format!("Backup diff task failed: {err}")))?
 }
 
 #[tauri::command]

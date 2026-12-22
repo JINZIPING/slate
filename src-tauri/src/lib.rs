@@ -72,6 +72,7 @@ pub fn run() {
             commands::backup::backup_status,
             commands::backup::backup_connect,
             commands::backup::backup_changes,
+            commands::backup::backup_diff,
             commands::backup::backup_run,
         ])
         .run(tauri::generate_context!())

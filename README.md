@@ -45,7 +45,7 @@ Installing skills by hand gives every project its own copy. When you improve a s
 - **Know what is out of date.** After you edit a skill, every linked project that still has the old version shows *N to sync*.
 - **Preview, then sync.** See what will be added, updated and removed before anything is written, then sync to Claude Code, Cursor, Codex, Windsurf, Antigravity, GitHub Copilot, or any other agent the `skills` CLI supports.
 - **Safe by default.** Syncing only removes skills that Slate added, and leaves skills you installed another way alone. When a global skill has to be replaced, your copy goes to the Trash.
-- **Back up with Git.** Push your whole skill library to a Git repository over SSH, with the changes listed skill by skill before each commit.
+- **Back up with Git.** Push your whole skill library to a Git repository over SSH, with the changes listed skill by skill before each commit. Open one to see its diff.
 - **Signed updates.** New versions are offered and installed from inside the app.
 
 ## Install
